@@ -1,5 +1,5 @@
 // Stage 1.3: Statistical Inference (Sample vs Population, Resampling & SE, H₀, t-Statistic, Exact df=3 p-Value, 95% CI & Precision, SE Cascade, Cars93 R Output)
-import { t, el, svgEl, makePlot, computeOLS, createStepPlayer, createQuizBlock } from "../engine.js";
+import { t, el, svgEl, makePlot, computeOLS, createStepPlayer, createQuizBlock, getStepState, setStepState } from "../engine.js";
 
 // Exact Student-t PDF & CDF for df = 3 (n = 5 students -> df = n - 2 = 3)
 const SQRT3 = Math.sqrt(3);
@@ -52,7 +52,7 @@ export function mountW1Inference(container, onComplete) {
           const noise = Math.sin(i * 1.9) * 5.2 + Math.cos(i * 3.1) * 2.8;
           popPts.push({ x, y: Math.max(34, Math.min(82, 40 + 6 * x + noise)) });
         }
-        let mode = "both";
+        let mode = getStepState("w1_inf_s1_mode", "both");
         const svg = svgEl("svg", { class: "svg-stage" });
         const { sx, sy, layer } = makePlot(svg, {
           xDomain: [0, 6],
@@ -63,8 +63,8 @@ export function mountW1Inference(container, onComplete) {
         stageHost.appendChild(svg);
 
         const toggle = el("div", { className: "toggle-group" });
-        const btnPop = el("button", { className: "toggle-btn", text: t("Population (all students, β₁)", "看总体（所有学生 β₁）") });
-        const btnBoth = el("button", { className: "toggle-btn active", text: t("Our 5-student sample (β̂₁ = 6)", "高亮我们的 5 人样本 (β̂₁ = 6)") });
+        const btnPop = el("button", { className: "toggle-btn" + (mode === "pop" ? " active" : ""), text: t("Population (all students, β₁)", "看总体（所有学生 β₁）") });
+        const btnBoth = el("button", { className: "toggle-btn" + (mode === "both" ? " active" : ""), text: t("Our 5-student sample (β̂₁ = 6)", "高亮我们的 5 人样本 (β̂₁ = 6)") });
         toggle.appendChild(btnPop);
         toggle.appendChild(btnBoth);
 
@@ -115,8 +115,8 @@ export function mountW1Inference(container, onComplete) {
           ]));
         }
 
-        btnPop.addEventListener("click", () => { mode = "pop"; btnPop.classList.add("active"); btnBoth.classList.remove("active"); render(); });
-        btnBoth.addEventListener("click", () => { mode = "both"; btnBoth.classList.add("active"); btnPop.classList.remove("active"); render(); });
+        btnPop.addEventListener("click", () => { mode = setStepState("w1_inf_s1_mode", "pop"); btnPop.classList.add("active"); btnBoth.classList.remove("active"); render(); });
+        btnBoth.addEventListener("click", () => { mode = setStepState("w1_inf_s1_mode", "both"); btnBoth.classList.add("active"); btnPop.classList.remove("active"); render(); });
         render();
       },
     },
@@ -240,21 +240,36 @@ export function mountW1Inference(container, onComplete) {
       },
     },
 
-    // ── STEP 3: Where SE ≈ 1.15 comes from (formula + X-spread seesaw intuition) ──
+    // ── STEP 3: Where SE ≈ 1.15 comes from (RSE recap + live calc-table + text follows toggle) ──
     {
       badge: t("Step 3 · Computing SE(β̂₁)", "第 3 步 · 算出我们的 SE"),
-      title: t("Where does SE ≈ 1.15 come from? Noise divided by X spread", "SE ≈ 1.15 怎么算出来的？残差噪声 ÷ X 的分散程度"),
-      body: t(
-        "In real research we only have one sample—we can’t resample 100 times. Instead, we compute <span class='term-pill teal'>SE(β̂₁) = RSE / √Σ(xᵢ − X̄)²</span> directly from our 5 students. For X = 1, 2, 3, 4, 5 (mean X̄ = 3), the squared spread is <strong>Σ(xᵢ − X̄)² = (−2)² + (−1)² + 0² + 1² + 2² = 4 + 1 + 0 + 1 + 4 = 10</strong>. So <strong>SE(β̂₁) = 3.651 / √10 ≈ 1.15</strong> (this is R’s <code>Std. Error</code>). Tap the buttons below to see why wider X spread pins the line down and shrinks SE.",
-        "现实中我们手头只有这 5 名学生，不可能真的重抽 100 批。好在可以直接套公式 <span class='term-pill teal'>SE(β̂₁) = RSE / √Σ(xᵢ − X̄)²</span> 算出来！对 X = 1, 2, 3, 4, 5（均值 X̄ = 3），X 的离均差平方和是 <strong>Σ(xᵢ − X̄)² = (−2)² + (−1)² + 0² + 1² + 2² = 4 + 1 + 0 + 1 + 4 = 10</strong>。因此 <strong>SE(β̂₁) = 3.651 / √10 ≈ 1.15</strong>（就是 R 里的 <code>Std. Error</code>）。点下面按钮感受：X 铺得越开，直线越稳、SE 越小！"
-      ),
-      mount({ stageHost, extraHost }) {
+      title: t("Where does SE come from? Noise divided by X spread", "SE 怎么算出来的？残差噪声 ÷ X 的分散程度"),
+      body: t("Loading...", "加载中..."),
+      mount({ stageHost, extraHost, bodyEl }) {
         const modes = {
-          narrow: { xs: [2.2, 2.6, 3.0, 3.4, 3.8], label: t("Narrow X (2.2–3.8)", "X 挤在中间 (2.2–3.8)"), sxx: 1.6 },
-          ours:   { xs: [1, 2, 3, 4, 5],           label: t("Our 5 students (1–5)", "我们的 5 人 (1–5)"), sxx: 10 },
-          wide:   { xs: [0.5, 1.75, 3.0, 4.25, 5.5], label: t("Wide X (0.5–5.5)", "X 铺得更开 (0.5–5.5)"), sxx: 15.625 },
+          narrow: {
+            xs: [2.2, 2.6, 3.0, 3.4, 3.8],
+            label: t("Narrow X (2.2–3.8)", "X 挤在中间 (2.2–3.8)"),
+            sxx: 1.6,
+            noteEn: "Because all 5 X values are squeezed near the middle (2.2–3.8), adding the last column gives only <strong>Σ(xᵢ − X̄)² = 1.6</strong>. Dividing RSE by √1.6 gives a much larger <strong>SE(β̂₁) = 3.651 / √1.6 ≈ 2.89</strong>—like balancing a seesaw on a narrow base, the line wobbles wildly!",
+            noteZh: "因为 5 个 X 值全挤在中间 (2.2–3.8)，把下表最后一列加起来只有 <strong>Σ(xᵢ − X̄)² = 1.6</strong>。代入公式得到很大的 <strong>SE(β̂₁) = 3.651 / √1.6 ≈ 2.89</strong>——就像把跷跷板架在很窄的支点上，直线稍微一碰就剧烈晃动！",
+          },
+          ours: {
+            xs: [1, 2, 3, 4, 5],
+            label: t("Our 5 students (1–5)", "我们的 5 人 (1–5)"),
+            sxx: 10,
+            noteEn: "For our 5 students (X = 1, 2, 3, 4, 5; mean X̄ = 3), adding the last column gives <strong>Σ(xᵢ − X̄)² = 10</strong>. Dividing RSE by √10 gives <strong>SE(β̂₁) = 3.651 / √10 ≈ 1.15</strong> (this is R’s <code>Std. Error</code>). Tap the buttons below to see the table and SE change with the spread of X!",
+            noteZh: "对我们的 5 名同学（X = 1, 2, 3, 4, 5，均值 X̄ = 3），把下表最后一列加起来得到 <strong>Σ(xᵢ − X̄)² = 10</strong>。因此 <strong>SE(β̂₁) = 3.651 / √10 ≈ 1.15</strong>（就是 R 里的 <code>Std. Error</code>）。点下面按钮切换，看 X 变窄或变宽时，表格和 SE 怎么跟着变！",
+          },
+          wide: {
+            xs: [0.5, 1.75, 3.0, 4.25, 5.5],
+            label: t("Wide X (0.5–5.5)", "X 铺得更开 (0.5–5.5)"),
+            sxx: 15.625,
+            noteEn: "With X spread wider (0.5–5.5), the squared deviations grow and the table total jumps to <strong>Σ(xᵢ − X̄)² = 15.625</strong>. Dividing RSE by √15.625 shrinks the wobble down to <strong>SE(β̂₁) = 3.651 / √15.625 ≈ 0.92</strong>—wider X pins the line down!",
+            noteZh: "当 X 铺得更开 (0.5–5.5) 时，每行离均差平方明显变大，表格合计涨到 <strong>Σ(xᵢ − X̄)² = 15.625</strong>。代入公式后标准误缩到 <strong>SE(β̂₁) = 3.651 / √15.625 ≈ 0.92</strong>——X 铺得越开，直线就被钉得越稳！",
+          },
         };
-        let cur = "ours";
+        let cur = getStepState("w1_inf_s3_mode", "ours");
 
         const svg = svgEl("svg", { class: "svg-stage" });
         const { sx, sy, layer } = makePlot(svg, {
@@ -265,12 +280,20 @@ export function mountW1Inference(container, onComplete) {
         });
         stageHost.appendChild(svg);
 
+        const recap = el("div", {
+          className: "recap-box",
+          html: t(
+            "<strong>Quick recap from 1.2:</strong> RSE is the typical size of a prediction miss, √(SS_res / (n − 2)) = √(40 / 3) ≈ <strong>3.65 points</strong>.",
+            "<strong>1.2 速记回顾：</strong>RSE（残差标准误）是回归线预测失误的典型大小，√(SS_res / (n − 2)) = √(40 / 3) ≈ <strong>3.65 分</strong>。"
+          ),
+        });
+
         const toggle = el("div", { className: "toggle-group" });
         const btns = {};
         Object.keys(modes).forEach((k) => {
           const b = el("button", { className: "toggle-btn " + (k === cur ? "active" : ""), text: modes[k].label });
           b.addEventListener("click", () => {
-            cur = k;
+            cur = setStepState("w1_inf_s3_mode", k);
             Object.values(btns).forEach((x) => x.classList.remove("active"));
             b.classList.add("active");
             render();
@@ -279,17 +302,44 @@ export function mountW1Inference(container, onComplete) {
           toggle.appendChild(b);
         });
 
+        const tableWrap = el("div", { className: "calc-table-wrap" });
         const formula = el("div", { className: "formula-box" });
         const strip = el("div", { className: "stat-strip cols-3" });
+        extraHost.appendChild(recap);
         extraHost.appendChild(toggle);
+        extraHost.appendChild(tableWrap);
         extraHost.appendChild(formula);
         extraHost.appendChild(strip);
+
+        function fmtNum(v) {
+          const r = Math.round(v * 1000) / 1000;
+          return Number.isInteger(r) ? String(r) : String(r);
+        }
 
         function render() {
           const m = modes[cur];
           const se = RSE_FIVE / Math.sqrt(m.sxx);
-          layer.innerHTML = "";
+          if (bodyEl) {
+            bodyEl.innerHTML = t(
+              "In real research we only have one sample, so we compute <span class='term-pill teal'>SE(β̂₁) = RSE / √Σ(xᵢ − X̄)²</span> directly from our data. " + m.noteEn,
+              "现实中手头只有一份样本，好在可以直接套公式 <span class='term-pill teal'>SE(β̂₁) = RSE / √Σ(xᵢ − X̄)²</span> 算出来。" + m.noteZh
+            );
+          }
 
+          let rowsHtml = "";
+          m.xs.forEach((x, i) => {
+            const diff = x - 3;
+            const sq = diff * diff;
+            const diffStr = (diff > 0 ? "+" : diff < 0 ? "−" : "") + fmtNum(Math.abs(diff));
+            rowsHtml += "<tr><td>#" + (i + 1) + "</td><td>" + fmtNum(x) + "</td><td>" + diffStr + "</td><td>" + fmtNum(sq) + "</td></tr>";
+          });
+          tableWrap.innerHTML = "<table class='calc-table'><thead><tr>"
+            + "<th>" + t("Student", "学生") + "</th><th>xᵢ</th><th>xᵢ − X̄</th><th>(xᵢ − X̄)²</th></tr></thead><tbody>"
+            + rowsHtml
+            + "<tr class='calc-total'><td colspan='3'>" + t("Total  Σ(xᵢ − X̄)²", "合计  Σ(xᵢ − X̄)²") + "</td><td>" + fmtNum(m.sxx) + "</td></tr>"
+            + "</tbody></table>";
+
+          layer.innerHTML = "";
           const bHigh = 6 + se;
           const bLow = 6 - se;
           const fanPath = "M " + sx(0.4).toFixed(1) + " " + sy(58 + bHigh * (0.4 - 3)).toFixed(1)
@@ -297,23 +347,20 @@ export function mountW1Inference(container, onComplete) {
             + " L " + sx(5.6).toFixed(1) + " " + sy(58 + bLow * (5.6 - 3)).toFixed(1)
             + " L " + sx(0.4).toFixed(1) + " " + sy(58 + bLow * (0.4 - 3)).toFixed(1) + " Z";
           layer.appendChild(svgEl("path", { d: fanPath, fill: "rgba(59,91,219,0.13)" }));
-
           layer.appendChild(svgEl("line", {
             x1: sx(0.4), y1: sy(40 + 6 * 0.4), x2: sx(5.6), y2: sy(40 + 6 * 5.6),
             stroke: "#3B5BDB", "stroke-width": 2.4,
           }));
-
           const resids = [2, -4, 0, 4, -2];
           m.xs.forEach((x, i) => {
             const y = 40 + 6 * x + resids[i];
             layer.appendChild(svgEl("circle", { cx: sx(x), cy: sy(y), r: 5, fill: "#3B5BDB", stroke: "#FFF", "stroke-width": 1.6 }));
           });
-
           const lbl = svgEl("text", { x: sx(0.55), y: sy(81), fill: "#3B5BDB", "font-size": 10.5, "font-weight": 700 });
           lbl.textContent = t("Shaded fan = ±1 SE (±" + se.toFixed(2) + " slope wobble)", "蓝色扇形 = ±1 SE（斜率晃动 ±" + se.toFixed(2) + "）");
           layer.appendChild(lbl);
 
-          formula.innerHTML = "SE(β̂₁) = RSE / √Σ(xᵢ − X̄)² = 3.651 / √" + m.sxx + " = <strong>" + se.toFixed(2) + "</strong>";
+          formula.innerHTML = "SE(β̂₁) = RSE / √Σ(xᵢ − X̄)² = 3.651 / √" + fmtNum(m.sxx) + " = <strong>" + se.toFixed(2) + "</strong>";
 
           strip.innerHTML = "";
           strip.appendChild(el("div", { className: "stat-pill" }, [
@@ -322,7 +369,7 @@ export function mountW1Inference(container, onComplete) {
           ]));
           strip.appendChild(el("div", { className: "stat-pill" }, [
             el("span", { className: "k", text: "Σ(xᵢ − X̄)²" }),
-            el("span", { className: "v", text: String(m.sxx) }),
+            el("span", { className: "v", text: fmtNum(m.sxx) }),
           ]));
           strip.appendChild(el("div", { className: "stat-pill " + (se < 1.3 ? "good" : "warn") }, [
             el("span", { className: "k", text: "Std. Error" }),
@@ -428,14 +475,14 @@ export function mountW1Inference(container, onComplete) {
         "光看 <strong>β̂₁ = 6</strong> 离 <strong>0</strong> 差了 6 还不够：如果斜率平时只晃 <strong>0.5</strong>，那 6 就非常惊人；如果平时动不动就晃 <strong>5</strong>，那 6 根本不算什么。用 SE 当尺子去量这段距离，就是 <span class='term-pill'>t 值</span>：<strong>t = (β̂₁ − 0) / SE</strong>。代入我们的 5 名学生：<strong>t = 6 / 1.1547 ≈ 5.20</strong>——高出 0 足足 5.20 个标准误！所以 t 值把斜率换算成了通用的“信噪比”。"
       ),
       mount({ stageHost, extraHost }) {
-        let seVal = SE_FIVE;
+        let seVal = getStepState("w1_inf_s5_se", SE_FIVE);
         const svg = svgEl("svg", { class: "svg-stage", viewBox: "0 0 360 150" });
         stageHost.appendChild(svg);
 
         const presets = el("div", { className: "toggle-group" });
-        const pSmall = el("button", { className: "toggle-btn", text: t("Tiny wobble (SE = 0.5)", "晃动很小 (SE = 0.5)") });
-        const pOurs = el("button", { className: "toggle-btn active", text: t("Our 5 students (SE = 1.15)", "我们的 5 人 (SE = 1.15)") });
-        const pBig = el("button", { className: "toggle-btn", text: t("Huge wobble (SE = 5.0)", "晃动很大 (SE = 5.0)") });
+        const pSmall = el("button", { className: "toggle-btn" + (Math.abs(seVal - 0.5) < 0.01 ? " active" : ""), text: t("Tiny wobble (SE = 0.5)", "晃动很小 (SE = 0.5)") });
+        const pOurs = el("button", { className: "toggle-btn" + (Math.abs(seVal - SE_FIVE) < 0.01 ? " active" : ""), text: t("Our 5 students (SE = 1.15)", "我们的 5 人 (SE = 1.15)") });
+        const pBig = el("button", { className: "toggle-btn" + (Math.abs(seVal - 5.0) < 0.01 ? " active" : ""), text: t("Huge wobble (SE = 5.0)", "晃动很大 (SE = 5.0)") });
         presets.appendChild(pSmall);
         presets.appendChild(pOurs);
         presets.appendChild(pBig);
@@ -452,7 +499,7 @@ export function mountW1Inference(container, onComplete) {
         extraHost.appendChild(aside);
 
         function setPreset(val, activeBtn) {
-          seVal = val;
+          seVal = setStepState("w1_inf_s5_se", val);
           [pSmall, pOurs, pBig].forEach((b) => b.classList.remove("active"));
           activeBtn.classList.add("active");
           render();
@@ -515,13 +562,13 @@ export function mountW1Inference(container, onComplete) {
         "我们算出了 <strong>t = 5.20</strong>，但到底多远才算“不是运气”？当 H₀: β₁ = 0 成立时，样本 t 值服从<strong>自由度 df = n − 2 = 3 的 t 分布</strong>（正是 1.2 里算 RSE 的那个 <code>df = 3</code>！）。<strong>双侧 p 值</strong>就是曲线两端至少像 ±5.20 这么极端的阴影面积。对我们的 5 名学生（df = 3），精确算出 <strong>p = 0.0138 ≈ 0.014</strong>。按常用门槛 <strong>α = 0.05</strong>，因为 <strong>p = 0.014 &lt; 0.05</strong>，我们<strong>拒绝 H₀</strong>！（牢记：p 值是“假如 H₀ 为真，看到至少这么极端数据的概率”，绝不是“H₀ 为真的概率”。）"
       ),
       mount({ stageHost, extraHost }) {
-        let tVal = T_FIVE;
+        let tVal = getStepState("w1_inf_s6_t", T_FIVE);
         const svg = svgEl("svg", { class: "svg-stage", viewBox: "0 0 360 190" });
         stageHost.appendChild(svg);
 
         const row = el("div", { className: "slider-row", style: "margin-top:8px;" });
         const lbl = el("span", { text: t("Explore t (df = 3)", "拖动试试 t (df = 3)") });
-        const input = el("input", { type: "range", min: -6.5, max: 6.5, step: 0.05, value: T_FIVE.toFixed(2) });
+        const input = el("input", { type: "range", min: -6.5, max: 6.5, step: 0.05, value: tVal.toFixed(2) });
         const valEl = el("span", { className: "val", text: T_FIVE.toFixed(2) });
         row.appendChild(lbl); row.appendChild(input); row.appendChild(valEl);
 
@@ -600,8 +647,8 @@ export function mountW1Inference(container, onComplete) {
           ]));
         }
 
-        input.addEventListener("input", () => { tVal = parseFloat(input.value); render(); });
-        btnReset.addEventListener("click", () => { tVal = T_FIVE; input.value = T_FIVE.toFixed(2); render(); });
+        input.addEventListener("input", () => { tVal = setStepState("w1_inf_s6_t", parseFloat(input.value)); render(); });
+        btnReset.addEventListener("click", () => { tVal = setStepState("w1_inf_s6_t", T_FIVE); input.value = T_FIVE.toFixed(2); render(); });
         render();
       },
     },
@@ -615,19 +662,19 @@ export function mountW1Inference(container, onComplete) {
         "拒绝 H₀ 只说明 β₁ 很可能不是 0，但单看 p 值并不知道效应大概有多大。<strong>95% 置信区间 (CI)</strong> 给出合理范围：<span class='term-pill teal'>β̂₁ ± t_crit(df=3) × SE</span>。对 df = 3，临界值 <code>t_crit = 3.182</code>，所以 <strong>6 ± 3.182 × 1.1547 = [2.33, 9.67]</strong>。<strong>黄金等价：</strong>0 落在 95% CI 外 ⇔ 双侧 p &lt; 0.05！<strong>CI 越窄代表精度越高（SE 越小）</strong>；若把置信度提高到 99%（<code>t_crit = 5.841</code>），区间会变宽成 <strong>[−0.74, 12.74]</strong>，刚好包住 0（对应 p = 0.014 &gt; 0.01）。所以 CI 提供的信息比单看 p 值更丰富。"
       ),
       mount({ stageHost, extraHost }) {
-        let level = 95;
-        let seVal = SE_FIVE;
+        let level = getStepState("w1_inf_s7_lvl", 95);
+        let seVal = getStepState("w1_inf_s7_se", SE_FIVE);
         const svg = svgEl("svg", { class: "svg-stage", viewBox: "0 0 360 155" });
         stageHost.appendChild(svg);
 
         const toggle = el("div", { className: "toggle-group" });
-        const b95 = el("button", { className: "toggle-btn active", text: t("95% CI (t_crit = 3.182)", "95% CI (t_crit = 3.182)") });
-        const b99 = el("button", { className: "toggle-btn", text: t("99% CI (t_crit = 5.841)", "99% CI (t_crit = 5.841)") });
+        const b95 = el("button", { className: "toggle-btn" + (level === 95 ? " active" : ""), text: t("95% CI (t_crit = 3.182)", "95% CI (t_crit = 3.182)") });
+        const b99 = el("button", { className: "toggle-btn" + (level === 99 ? " active" : ""), text: t("99% CI (t_crit = 5.841)", "99% CI (t_crit = 5.841)") });
         toggle.appendChild(b95); toggle.appendChild(b99);
 
         const row = el("div", { className: "slider-row", style: "margin-top:8px;" });
         const lbl = el("span", { text: t("Standard Error SE", "标准误 SE") });
-        const input = el("input", { type: "range", min: 0.4, max: 2.5, step: 0.05, value: SE_FIVE.toFixed(2) });
+        const input = el("input", { type: "range", min: 0.4, max: 2.5, step: 0.05, value: seVal.toFixed(2) });
         const valEl = el("span", { className: "val", text: SE_FIVE.toFixed(2) });
         row.appendChild(lbl); row.appendChild(input); row.appendChild(valEl);
 
@@ -688,9 +735,9 @@ export function mountW1Inference(container, onComplete) {
               );
         }
 
-        b95.addEventListener("click", () => { level = 95; b95.classList.add("active"); b99.classList.remove("active"); render(); });
-        b99.addEventListener("click", () => { level = 99; b99.classList.add("active"); b95.classList.remove("active"); render(); });
-        input.addEventListener("input", () => { seVal = parseFloat(input.value); render(); });
+        b95.addEventListener("click", () => { level = setStepState("w1_inf_s7_lvl", 95); b95.classList.add("active"); b99.classList.remove("active"); render(); });
+        b99.addEventListener("click", () => { level = setStepState("w1_inf_s7_lvl", 99); b99.classList.add("active"); b95.classList.remove("active"); render(); });
+        input.addEventListener("input", () => { seVal = setStepState("w1_inf_s7_se", parseFloat(input.value)); render(); });
         render();
       },
     },
@@ -704,13 +751,13 @@ export function mountW1Inference(container, onComplete) {
         "回头看第 5–7 步：<strong>t 值</strong>、<strong>p 值</strong>和 <strong>95% CI</strong> 全都直接用到了 <strong>SE(β̂₁)</strong>。后面第 6 章你会见到，一旦违背某些回归假设（比如异方差或观测不独立），普通 SE 就会算不准。此时 <strong>t 值、p 值和 CI 会连环出错</strong>，而 OLS 斜率点估计 <strong>β̂₁ = 6 压根不用 SE，完全不受影响</strong>！所以 SE 准不准，直接决定整个统计推断靠不靠谱。"
       ),
       mount({ stageHost, extraHost }) {
-        let mode = "true";
+        let mode = getStepState("w1_inf_s8_mode", "true");
         const box = el("div", {});
         stageHost.appendChild(box);
 
         const toggle = el("div", { className: "toggle-group" });
-        const bTrue = el("button", { className: "toggle-btn active", text: t("Valid SE = 1.15", "准确 SE = 1.15") });
-        const bBad = el("button", { className: "toggle-btn", text: t("Biased SE = 0.58 (half too small!)", "算偏的 SE = 0.58（低估一半！）") });
+        const bTrue = el("button", { className: "toggle-btn" + (mode === "true" ? " active" : ""), text: t("Valid SE = 1.15", "准确 SE = 1.15") });
+        const bBad = el("button", { className: "toggle-btn" + (mode === "bad" ? " active" : ""), text: t("Biased SE = 0.58 (half too small!)", "算偏的 SE = 0.58（低估一半！）") });
         toggle.appendChild(bTrue); toggle.appendChild(bBad);
         extraHost.appendChild(toggle);
 
@@ -737,8 +784,8 @@ export function mountW1Inference(container, onComplete) {
             + '</div></div>';
         }
 
-        bTrue.addEventListener("click", () => { mode = "true"; bTrue.classList.add("active"); bBad.classList.remove("active"); render(); });
-        bBad.addEventListener("click", () => { mode = "bad"; bBad.classList.add("active"); bTrue.classList.remove("active"); render(); });
+        bTrue.addEventListener("click", () => { mode = setStepState("w1_inf_s8_mode", "true"); bTrue.classList.add("active"); bBad.classList.remove("active"); render(); });
+        bBad.addEventListener("click", () => { mode = setStepState("w1_inf_s8_mode", "bad"); bBad.classList.add("active"); bTrue.classList.remove("active"); render(); });
         render();
       },
     },
@@ -788,7 +835,7 @@ export function mountW1Inference(container, onComplete) {
           },
         };
 
-        let activeKey = "hp_est";
+        let activeKey = getStepState("w1_inf_s9_key", "hp_est");
         const rBox = el("div", { className: "r-output" });
         const detail = el("div", { className: "feedback-box ok", style: "margin-top:0;" });
         stageHost.appendChild(rBox);
@@ -809,7 +856,7 @@ export function mountW1Inference(container, onComplete) {
             + '<br/>F-statistic: ' + btn("fstat", "132.1 on 1 and 91 DF, p &lt; 2.2e-16") + '</div>';
           rBox.querySelectorAll("[data-k]").forEach((b) => {
             b.addEventListener("click", () => {
-              activeKey = b.getAttribute("data-k");
+              activeKey = setStepState("w1_inf_s9_key", b.getAttribute("data-k"));
               renderTable();
             });
           });

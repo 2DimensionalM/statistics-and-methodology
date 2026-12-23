@@ -51,6 +51,10 @@ let pendingInitialStep = null;
 export function getActiveStepIdx() {
   return activeStepIdx;
 }
+const stepStateStore = new Map();
+export function getStepState(key, fallback) { return stepStateStore.has(key) ? stepStateStore.get(key) : fallback; }
+export function setStepState(key, val) { stepStateStore.set(key, val); return val; }
+
 export function setPendingStepIdx(n) {
   pendingInitialStep = typeof n === "number" && n >= 0 ? n : null;
 }
@@ -239,7 +243,8 @@ export function createStepPlayer({ container, steps, finishLabel, onComplete }) 
 
     const narCard = el("div", { className: "narrative-card" });
     if (step.title) narCard.appendChild(el("h2", { className: "narrative-title", text: typeof step.title === "object" ? t(step.title) : step.title }));
-    if (step.body) narCard.appendChild(el("p", { className: "narrative-body", html: typeof step.body === "object" ? t(step.body) : step.body }));
+    let bodyEl = null;
+    if (step.body) { bodyEl = el("p", { className: "narrative-body", html: typeof step.body === "object" ? t(step.body) : step.body }); narCard.appendChild(bodyEl); }
     if (step.formula) narCard.appendChild(el("div", { className: "formula-box", html: typeof step.formula === "object" ? t(step.formula) : step.formula }));
     const extraHost = el("div");
     narCard.appendChild(extraHost);
@@ -284,7 +289,7 @@ export function createStepPlayer({ container, steps, finishLabel, onComplete }) 
     container.appendChild(player);
 
     if (typeof step.mount === "function") {
-      cleanup = step.mount({ stageHost, extraHost, unlock });
+      cleanup = step.mount({ stageHost, extraHost, bodyEl, unlock });
     }
   }
 
