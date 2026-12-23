@@ -520,62 +520,83 @@ export function mountW1Estimation(container, onComplete) {
       },
     },
     {
-      badge: t("Step 8 · Why Divide by n − 2 (RSE)", "第 8 步 · 为什么除以 n − 2 (RSE)"),
+      badge: t("Step 8 · √MSE Is Too Optimistic", "第 8 步 · √MSE 有点太乐观"),
       badgeTone: "teal",
-      title: t("Fitting a line uses up 2 degrees of freedom — that gives RSE", "画直线用掉了 2 个自由度，所以 R 输出的是 RSE"),
+      title: t("2.83 points looks good, but it flatters the line", "2.83 分看着不错，但它在“自夸”"),
       body:
-        t("Dividing by n slightly underestimates true error. Why? Switch to <strong>“Only 2 points”</strong> below: any two points can always be connected by a straight line with zero residual! Estimating 2 parameters (intercept and slope) uses up 2 pieces of information, leaving <span class='term-pill'>df = n − 2</span> degrees of freedom. Dividing by n − 2 before taking the square root gives the <strong>Residual Standard Error</strong> <span class='term-pill coral'>RSE = √(40 / 3) ≈ 3.65 points</span>.", "可是直接除以 n 会稍微低估真实误差。为什么？点下面切到<strong>「只有 2 个点」</strong>看看：不管这两个点在哪，一条直线永远能严丝合缝穿过它们，残差必为 0！因为估计截距和斜率这 2 个参数，相当于用掉了 2 个点的信息，只剩 <span class='term-pill'>自由度 df = n − 2</span>。把分母换成 n − 2 再开根号，就是 R 输出里的<strong>残差标准误</strong> <span class='term-pill coral'>RSE = √(40 / 3) ≈ 3.65 分</span>。"),
+        t("Remember where the line came from: OLS picked it <strong>specifically to make these 5 residuals as small as possible</strong>. Judging a line on the same data it was tailored to is a bit like grading your own homework—the score comes out too kind. A new student will usually miss the line by more. To see this clearly, take it to the extreme and switch to <strong>“2 points”</strong> below: a straight line can always pass exactly through any two points, so every residual is 0 and √MSE = 0. Does that mean the line predicts perfectly? Obviously not—it just had no chance to be wrong. <strong>So the fewer points we have, the more √MSE pretends to be accurate.</strong>", "回想一下这条线是怎么来的：OLS 就是<strong>专门挑了一条让这 5 个残差尽量小的线</strong>。用“为这批数据量身定做的线”回头在同一批数据上算误差，就像自己给自己的作业打分——分数会偏高。将来来一个新同学，误差通常比这更大。把情况推到最极端就看清楚了，点下面切到<strong>「2 个点」</strong>：一条直线永远能正好穿过任意两个点，残差全是 0，√MSE = 0。难道这条线就能完美预测吗？显然不能——它只是根本没有机会出错。<strong>所以，点越少，√MSE 越会“假装”很准。</strong>"),
       mount({ stageHost, extraHost }) {
-        let twoOnly = true;
+        let mode = 2;
         const svg = svgEl("svg", { class: "svg-stage" });
         stageHost.appendChild(svg);
-
         const toggle = el("div", { className: "toggle-group", style: "margin-top:8px;" });
-        const b2 = el("button", { className: "toggle-btn active", text: t("Only 2 points (always 0 residual)", "只有 2 个点（残差必为 0）") });
-        const b5 = el("button", { className: "toggle-btn", text: t("5 students (df = 5 − 2 = 3)", "5 位同学（df = 5 − 2 = 3）") });
-        toggle.appendChild(b2);
-        toggle.appendChild(b5);
-
-        const rPreview = el("div", { className: "r-output", style: "margin-top:8px; font-size:12px;" });
+        const btns = {};
+        [[2, t("2 points", "2 个点")], [3, t("3 points", "3 个点")], [5, t("5 students", "5 位同学")]].forEach(([k, label]) => {
+          const b = el("button", { className: "toggle-btn" + (k === mode ? " active" : ""), text: label });
+          b.onclick = () => { mode = k; Object.values(btns).forEach((x) => x.classList.remove("active")); b.classList.add("active"); draw(); };
+          btns[k] = b;
+          toggle.appendChild(b);
+        });
+        const note = el("div", { className: "r-output", style: "margin-top:8px; font-size:12.5px;" });
         extraHost.appendChild(toggle);
-        extraHost.appendChild(rPreview);
-
+        extraHost.appendChild(note);
         function draw() {
-          const pts = twoOnly ? [PTS[0], PTS[4]] : PTS;
+          const pts = mode === 2 ? [PTS[0], PTS[4]] : mode === 3 ? [PTS[0], PTS[1], PTS[4]] : PTS;
           const o = computeOLS(pts);
           const { sx, sy, layer } = makePlot(svg, {
-            xDomain: [0, 6],
-            yDomain: [35, 80],
-            xLabel: t("Study Hours (X)", "复习小时数 (X)"),
-            yLabel: t("Exam Score (Y)", "考试分数 (Y)"),
+            xDomain: [0, 6], yDomain: [35, 80],
+            xLabel: t("Study Hours (X)", "复习小时数 (X)"), yLabel: t("Exam Score (Y)", "考试分数 (Y)"),
           });
-          layer.appendChild(svgEl("line", {
-            x1: sx(0), y1: sy(o.b0), x2: sx(6), y2: sy(o.b0 + o.b1 * 6),
-            stroke: twoOnly ? "#0CA678" : "#3B5BDB", "stroke-width": 2.4,
-          }));
+          layer.appendChild(svgEl("line", { x1: sx(0), y1: sy(o.b0), x2: sx(6), y2: sy(o.b0 + o.b1 * 6), stroke: "#3B5BDB", "stroke-width": 2.4 }));
           pts.forEach((p) => {
             const yhat = o.b0 + o.b1 * p.x;
-            layer.appendChild(svgEl("line", {
-              x1: sx(p.x), y1: sy(p.y), x2: sx(p.x), y2: sy(yhat),
-              stroke: "#E03131", "stroke-width": 2.4,
-            }));
+            layer.appendChild(svgEl("line", { x1: sx(p.x), y1: sy(p.y), x2: sx(p.x), y2: sy(yhat), stroke: "#E03131", "stroke-width": 2.4 }));
             layer.appendChild(svgEl("circle", { cx: sx(p.x), cy: sy(p.y), r: 5.5, fill: "#1F2421" }));
           });
-
-          rPreview.innerHTML = twoOnly
-            ? t("<div>2 points determine 2 parameters (b₀, b₁), so residuals are always 0 → no degrees of freedom left to estimate error!</div>", "<div>2 个点定出 2 个参数 (b₀, b₁)，残差永远是 0 → 没有剩余自由度去衡量误差！</div>")
-            : `<div class="r-dim">${t("# R summary(lm) output on our 5 students:", "# R summary(lm) 在这 5 位同学数据上的输出：")}</div>
-               <div>Residual standard error: <strong>3.651</strong> on <strong>3</strong> degrees of freedom</div>
-               <div class="r-dim" style="margin-top:4px;">${t("Formula: √(SS_res / (n − 2)) = √(40 / 3) ≈ 3.651 pts", "算式：√(SS_res / (n − 2)) = √(40 / 3) ≈ 3.651 分")}</div>`;
+          const n = pts.length, ss = o.ssres, rm = Math.sqrt(ss / n);
+          const line1 = "n = " + n + " · SS_res = " + ss.toFixed(1) + " · √MSE = √(" + ss.toFixed(1) + " / " + n + ") ≈ " + rm.toFixed(2) + t(" pts", " 分");
+          const line2 = mode === 2
+            ? t("Residuals are all 0 — not because the line is perfect, but because 2 points always pin a line down exactly.", "残差全是 0——不是因为这条线完美，而是 2 个点总能把一条线“钉死”。")
+            : mode === 3
+              ? t("With a 3rd point, the line can finally miss — only now do we start to see real error.", "多了第 3 个点，线终于“有机会”偏离了——从这里才开始看到真实的误差。")
+              : t("With 5 points there is more room to miss, but √MSE still divides by all 5, so it is still a bit too kind.", "5 个点时偏离的机会更多了，但 √MSE 还是除以全部 5 个人，所以仍然偏乐观一点。");
+          note.innerHTML = "<div>" + line1 + "</div><div class='r-dim' style='margin-top:4px;'>" + line2 + "</div>";
         }
-
-        b2.onclick = () => { twoOnly = true; b2.classList.add("active"); b5.classList.remove("active"); draw(); };
-        b5.onclick = () => { twoOnly = false; b5.classList.add("active"); b2.classList.remove("active"); draw(); };
         draw();
       },
     },
     {
-      badge: t("Step 9 · R² Trap #1", "第 9 步 · R² 陷阱一"),
+      badge: t("Step 9 · The Fix: RSE", "第 9 步 · 修正版：RSE"),
+      badgeTone: "coral",
+      title: t("RSE: the honest “typical miss”, using n − 2", "RSE：更诚实的“平均差几分”，分母用 n − 2"),
+      body:
+        t("We still want the same thing as √MSE—<strong>how many points a prediction typically misses by</strong>—just without the self-flattery. That corrected version is called the <strong>Residual Standard Error (RSE)</strong>. The fix comes straight from the last step: drawing a line means fixing 2 numbers, the intercept b₀ and the slope b₁. The first 2 points get “used up” pinning the line down, so they cannot reveal any error. Only the remaining points can actually show how far data falls from the line. That count of points that are still free to miss is called the <strong>degrees of freedom</strong> <span class='term-pill'>df = n − 2</span>. For our 5 students, df = 5 − 2 = 3. So instead of dividing by 5, we divide by 3: <span class='term-pill coral'>RSE = √(SS_res / (n − 2)) = √(40 / 3) ≈ 3.65 points</span>. It is a bit larger than 2.83, which is exactly the correction for being too optimistic.", "我们想要的还是和 √MSE 一样的东西——<strong>一个预测通常会偏差几分</strong>，只是不要那份“自夸”。这个修正后的版本就叫<strong>残差标准误 RSE（Residual Standard Error）</strong>。怎么修正，答案就在上一步：画一条直线要定 2 个数，截距 b₀ 和斜率 b₁。前 2 个点的信息全被用来把线“钉住”了，它们没法告诉我们误差有多大。只有剩下的点，才真正能显示数据离直线有多远。这些“还有机会出错”的点的个数，就叫<strong>自由度</strong> <span class='term-pill'>df = n − 2</span>。5 位同学：df = 5 − 2 = 3。所以分母不再用 5，而是用 3：<span class='term-pill coral'>RSE = √(SS_res / (n − 2)) = √(40 / 3) ≈ 3.65 分</span>。它比 2.83 分稍大一点，正好把“太乐观”修正回来。"),
+      formula: "RSE = √(SS_res / (n − 2)) = √(40 / 3) ≈ 3.65",
+      mount({ stageHost, extraHost }) {
+        const svg = svgEl("svg", { class: "svg-stage", viewBox: "0 0 360 150" });
+        const rows = [
+          { y: 30, label: t("√MSE  (÷ n = 5)", "√MSE（÷ n = 5）"), v: Math.sqrt(40 / 5), col: "#8C928C" },
+          { y: 86, label: t("RSE  (÷ n − 2 = 3)", "RSE（÷ n − 2 = 3）"), v: Math.sqrt(40 / 3), col: "#E8590C" },
+        ];
+        rows.forEach((r) => {
+          const lt = svgEl("text", { x: 12, y: r.y + 4, fill: "#5F6660", "font-size": 11, "font-weight": 600 });
+          lt.textContent = r.label;
+          svg.appendChild(lt);
+          svg.appendChild(svgEl("rect", { x: 12, y: r.y + 12, width: r.v * 68, height: 22, rx: 6, fill: r.col, opacity: 0.85 }));
+          const vt = svgEl("text", { x: 20 + r.v * 68, y: r.y + 28, fill: r.col, "font-size": 13, "font-weight": 700, "font-family": "ui-monospace, monospace" });
+          vt.textContent = r.v.toFixed(2) + t(" pts", " 分");
+          svg.appendChild(vt);
+        });
+        stageHost.appendChild(svg);
+        const r = el("div", { className: "r-output", style: "margin-top:8px; font-size:12px;" });
+        r.innerHTML = "<div class='r-dim'>" + t("# In R, summary(lm) on our 5 students prints:", "# 在 R 里，对这 5 位同学跑 summary(lm) 会输出：") + "</div>" +
+          "<div>Residual standard error: <strong>3.651</strong> on <strong>3</strong> degrees of freedom</div>";
+        extraHost.appendChild(r);
+        extraHost.appendChild(el("p", { style: "margin:6px 0 0;font-size:13px;color:#5F6660;line-height:1.6;", html: t("So when you see this line in R output: <strong>3.651</strong> is the RSE (a prediction typically misses by about 3.65 points), and <strong>3 degrees of freedom</strong> is df = n − 2.", "所以以后在 R 输出里看到这一行：<strong>3.651</strong> 就是 RSE（预测通常偏差约 3.65 分），<strong>3 degrees of freedom</strong> 就是 df = n − 2。") }));
+      },
+    },
+    {
+      badge: t("Step 10 · R² Trap #1", "第 10 步 · R² 陷阱一"),
       badgeTone: "coral",
       title: t("If R² = 0.85, does that mean X causes Y?", "R² 高达 0.85，能说明 X 导致了 Y 吗？"),
       body:
@@ -615,7 +636,7 @@ export function mountW1Estimation(container, onComplete) {
       },
     },
     {
-      badge: t("Step 10 · R² Trap #2", "第 10 步 · R² 陷阱二"),
+      badge: t("Step 11 · R² Trap #2", "第 11 步 · R² 陷阱二"),
       badgeTone: "coral",
       title: t("If R² is high, must the relationship be linear?", "R² 很高，就能保证关系一定是直线吗？"),
       body:
@@ -653,7 +674,7 @@ export function mountW1Estimation(container, onComplete) {
       },
     },
     {
-      badge: t("Step 11 · Quick Check", "第 11 步 · 过关小测"),
+      badge: t("Step 12 · Quick Check", "第 12 步 · 过关小测"),
       badgeTone: "amber",
       title: t("Two classic R² traps", "R² 的两大经典必坑点"),
       body:
