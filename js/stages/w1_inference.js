@@ -466,40 +466,167 @@ export function mountW1Inference(container, onComplete) {
       },
     },
 
-    // ── STEP 5: t-Statistic — Using SE as the Ruler (+ general β₁,₀ aside) ──
+    // ── STEP 5: Turning Slopes into a Number Line (Spatial Bridge) ──
     {
-      badge: t("Step 5 · The t-Statistic", "第 5 步 · 用 SE 当尺子量 t 值"),
-      title: t("Why divide by SE? Because SE is our ruler!", "为什么要除以 SE？因为 SE 就是量距离的尺子！"),
-      body: t(
-        "To judge how surprising <strong>β̂₁ = 6</strong> is compared to <strong>0</strong>, raw distance alone isn’t enough: a slope of 6 is huge if slopes normally wobble by <strong>0.5</strong>, but unremarkable if they wobble by <strong>5</strong>. Dividing by SE measures the gap in units of typical wobble—that is the <span class='term-pill'>t-statistic</span>: <strong>t = (β̂₁ − 0) / SE</strong>. For our 5 students: <strong>t = 6 / 1.1547 ≈ 5.20</strong> (over 5 standard errors above 0!). So t turns our slope into a universal signal-to-noise score.",
-        "光看 <strong>β̂₁ = 6</strong> 离 <strong>0</strong> 差了 6 还不够：如果斜率平时只晃 <strong>0.5</strong>，那 6 就非常惊人；如果平时动不动就晃 <strong>5</strong>，那 6 根本不算什么。用 SE 当尺子去量这段距离，就是 <span class='term-pill'>t 值</span>：<strong>t = (β̂₁ − 0) / SE</strong>。代入我们的 5 名学生：<strong>t = 6 / 1.1547 ≈ 5.20</strong>——高出 0 足足 5.20 个标准误！所以 t 值把斜率换算成了通用的“信噪比”。"
-      ),
+      badge: t("Step 5 · The Slope Number Line", "第 5 步 · 把斜率放到数轴上"),
+      title: t("Where is the “distance from 6 to 0”? On a slope number line!", "“6 离 0 有多远”在哪量？在斜率数轴上量！"),
+      body: t("Loading...", "加载中..."),
       mount({ stageHost, extraHost, bodyEl }) {
-        let seVal = getStepState("w1_inf_s5_se", SE_FIVE);
-        const svg = svgEl("svg", { class: "svg-stage", viewBox: "0 0 360 150" });
+        let collapsed = getStepState("w1_inf_s5a_col", true);
+        let animT = collapsed ? 1 : 0;
+        let rafId = null;
+        const svg = svgEl("svg", { class: "svg-stage", viewBox: "0 0 360 245" });
+        stageHost.appendChild(svg);
+
+        const toggle = el("div", { className: "toggle-group" });
+        const bLines = el("button", { className: "toggle-btn" + (!collapsed ? " active" : ""), text: t("1. Two tilted lines (scatter)", "1. 先看散点图里的两条线") });
+        const bNum = el("button", { className: "toggle-btn" + (collapsed ? " active" : ""), text: t("2. Collapse to slope number line", "2. 压缩到斜率数轴上") });
+        toggle.appendChild(bLines);
+        toggle.appendChild(bNum);
+        extraHost.appendChild(toggle);
+
+        function updateBody() {
+          if (!bodyEl) return;
+          bodyEl.innerHTML = collapsed
+            ? t(
+                "In the scatter plot above, <strong>H₀ (slope 0)</strong> is a flat line and our <strong>fitted line (slope 6)</strong> tilts upward. To measure how far apart they are, we collapse each line into one dot on the <strong>horizontal slope number line</strong> below (units: <strong>points per hour</strong>). Notice: this distance of <strong>6 − 0 = 6 pts/hr</strong> is measured along the slope number line, <em>not</em> as a gap inside the scatter plot! So every fitted line becomes a single point we can compare.",
+                "在上面的散点图里，<strong>H₀（斜率 0）</strong>是一条平线，我们的<strong>拟合线（斜率 6）</strong>向上倾斜。为了量它们隔了多远，我们把每条线压缩成下方<strong>水平斜率数轴</strong>上的一个点（单位：<strong>分/小时</strong>）。注意：<strong>6 − 0 = 6 分/小时</strong>这段距离是在这条数轴上量的，<em>不是</em>在散点图里量点到线的距离！所以每条直线都能变成数轴上的一个位置来比较。"
+              )
+            : t(
+                "In Step 4 we asked whether our fitted slope <strong>6</strong> could just be luck when the true slope is <strong>0</strong>. Right now both appear as lines in the scatter plot—the flat gray line (slope 0) and our blue line (slope 6). Tap <strong>“Collapse to slope number line”</strong> to turn both lines into two points on one horizontal ruler!",
+                "第 4 步我们问：如果真实斜率是 <strong>0</strong>，我们的拟合斜率 <strong>6</strong> 会不会只是运气？现在它们还是散点图里的两条直线——灰色平线（斜率 0）和蓝色斜线（斜率 6）。点<strong>「压缩到斜率数轴上」</strong>，把两条线变成数轴上的两个点！"
+              );
+        }
+
+        function draw(prog) {
+          svg.innerHTML = "";
+          // Top scatter panel: y = 14..128
+          const sx = (x) => 40 + (x / 6) * 296;
+          const sy = (y) => 122 - ((y - 32) / 52) * 102;
+          svg.appendChild(svgEl("line", { x1: 40, y1: 122, x2: 336, y2: 122, stroke: "#CBD5E1" }));
+          svg.appendChild(svgEl("line", { x1: 40, y1: 18, x2: 40, y2: 122, stroke: "#CBD5E1" }));
+          // Flat H0 line (slope 0 at y = 58)
+          svg.appendChild(svgEl("line", { x1: sx(0.5), y1: sy(58), x2: sx(5.5), y2: sy(58), stroke: "#64748B", "stroke-width": 2, "stroke-dasharray": "5 4" }));
+          // Fitted line (slope 6)
+          svg.appendChild(svgEl("line", { x1: sx(0.5), y1: sy(40 + 6 * 0.5), x2: sx(5.5), y2: sy(40 + 6 * 5.5), stroke: "#3B5BDB", "stroke-width": 2.6 }));
+          FIVE.forEach((p) => {
+            svg.appendChild(svgEl("circle", { cx: sx(p.x), cy: sy(p.y), r: 4.5, fill: "#1F2421", stroke: "#FFF", "stroke-width": 1.3 }));
+          });
+          const l0 = svgEl("text", { x: sx(5.45), y: sy(58) - 5, "text-anchor": "end", fill: "#64748B", "font-size": 10, "font-weight": 700 });
+          l0.textContent = t("Flat line: slope = 0", "平线：斜率 = 0");
+          const l6 = svgEl("text", { x: sx(5.45), y: sy(74), "text-anchor": "end", fill: "#3B5BDB", "font-size": 10, "font-weight": 700 });
+          l6.textContent = t("Our line: slope = 6", "拟合线：斜率 = 6");
+          svg.appendChild(l0); svg.appendChild(l6);
+
+          // Bottom number line panel: y = 196, domain [-2, 8]
+          const nx = (v) => 38 + ((v + 2) / 10) * 284;
+          const ny = 196;
+          svg.appendChild(svgEl("line", { x1: 30, y1: ny, x2: 330, y2: ny, stroke: "#475569", "stroke-width": 1.8 }));
+          [-2, 0, 2, 4, 6, 8].forEach((tk) => {
+            svg.appendChild(svgEl("line", { x1: nx(tk), y1: ny - 4, x2: nx(tk), y2: ny + 4, stroke: "#64748B" }));
+            const tt = svgEl("text", { x: nx(tk), y: ny + 17, "text-anchor": "middle", fill: "#5F6660", "font-size": 10 });
+            tt.textContent = String(tk);
+            svg.appendChild(tt);
+          });
+          const axisLbl = svgEl("text", { x: 180, y: 234, "text-anchor": "middle", fill: "#334155", "font-size": 10.5, "font-weight": 700 });
+          axisLbl.textContent = t("Slope Number Line (points per study hour)", "斜率数轴（单位：分 / 小时）");
+          svg.appendChild(axisLbl);
+
+          // Animated collapsing dots from scatter lines down to 0 and 6 on the number line
+          if (prog > 0.02) {
+            const p0x = sx(2.2) + (nx(0) - sx(2.2)) * prog;
+            const p0y = sy(58) + (ny - sy(58)) * prog;
+            const p6x = sx(4.4) + (nx(6) - sx(4.4)) * prog;
+            const p6y = sy(40 + 6 * 4.4) + (ny - sy(40 + 6 * 4.4)) * prog;
+            svg.appendChild(svgEl("line", { x1: sx(2.2), y1: sy(58), x2: p0x, y2: p0y, stroke: "#94A3B8", "stroke-width": 1.3, "stroke-dasharray": "3 3" }));
+            svg.appendChild(svgEl("line", { x1: sx(4.4), y1: sy(40 + 6 * 4.4), x2: p6x, y2: p6y, stroke: "#748FFC", "stroke-width": 1.3, "stroke-dasharray": "3 3" }));
+            svg.appendChild(svgEl("circle", { cx: p0x, cy: p0y, r: 6, fill: "#64748B", stroke: "#FFF", "stroke-width": 1.6 }));
+            svg.appendChild(svgEl("circle", { cx: p6x, cy: p6y, r: 6.5, fill: "#E8590C", stroke: "#FFF", "stroke-width": 1.6 }));
+
+            if (prog > 0.85) {
+              // Highlight distance bracket between 0 and 6
+              svg.appendChild(svgEl("line", { x1: nx(0), y1: ny - 18, x2: nx(6), y2: ny - 18, stroke: "#E8590C", "stroke-width": 2.4 }));
+              svg.appendChild(svgEl("line", { x1: nx(0), y1: ny - 23, x2: nx(0), y2: ny - 13, stroke: "#E8590C", "stroke-width": 2 }));
+              svg.appendChild(svgEl("line", { x1: nx(6), y1: ny - 23, x2: nx(6), y2: ny - 13, stroke: "#E8590C", "stroke-width": 2 }));
+              const dLbl = svgEl("text", { x: (nx(0) + nx(6)) / 2, y: ny - 26, "text-anchor": "middle", fill: "#E8590C", "font-size": 11, "font-weight": 700 });
+              dLbl.textContent = t("Distance = 6 − 0 = 6 pts/hr", "距离 = 6 − 0 = 6 分/小时");
+              svg.appendChild(dLbl);
+            }
+          }
+        }
+
+        function animateTo(target) {
+          if (rafId) { try { cancelAnimationFrame(rafId); } catch {} }
+          const start = animT;
+          let step = 0;
+          function tick() {
+            step++;
+            animT = start + (target - start) * Math.min(1, step / 12);
+            draw(animT);
+            if (step < 12 && typeof requestAnimationFrame === "function") rafId = requestAnimationFrame(tick);
+            else { animT = target; draw(animT); }
+          }
+          if (typeof requestAnimationFrame === "function") rafId = requestAnimationFrame(tick);
+          else { animT = target; draw(animT); }
+        }
+
+        bLines.addEventListener("click", () => {
+          collapsed = setStepState("w1_inf_s5a_col", false);
+          bLines.classList.add("active"); bNum.classList.remove("active");
+          updateBody(); animateTo(0);
+        });
+        bNum.addEventListener("click", () => {
+          collapsed = setStepState("w1_inf_s5a_col", true);
+          bNum.classList.add("active"); bLines.classList.remove("active");
+          updateBody(); animateTo(1);
+        });
+
+        updateBody();
+        draw(animT);
+        return () => { if (rafId) { try { cancelAnimationFrame(rafId); } catch {} } };
+      },
+    },
+
+    // ── STEP 6: Resampling Pile + SE as the Ruler -> t-Statistic ──
+    {
+      badge: t("Step 6 · SE as the Ruler (t-Statistic)", "第 6 步 · 用 SE 当尺子量出 t 值"),
+      title: t("Is 6 far from 0? Measure it with SE rulers!", "6 离 0 算不算远？用 SE 这把尺子量一量！"),
+      body: t("Loading...", "加载中..."),
+      mount({ stageHost, extraHost, bodyEl }) {
+        let seVal = getStepState("w1_inf_s6_se", SE_FIVE);
+        const pileOffsets = [];
+        for (let i = 0; i < 36; i++) {
+          // Deterministic Gaussian-like offsets around 0 so the pile looks clean and reproducible
+          const z = Math.sin(i * 1.7) * 0.95 + Math.cos(i * 2.9) * 0.72;
+          pileOffsets.push(z);
+        }
+        let shownCount = 36;
+        let timer = null;
+
+        const svg = svgEl("svg", { class: "svg-stage", viewBox: "0 0 360 195" });
         stageHost.appendChild(svg);
 
         const presets = el("div", { className: "toggle-group" });
         const pSmall = el("button", { className: "toggle-btn" + (Math.abs(seVal - 0.5) < 0.01 ? " active" : ""), text: t("Tiny wobble (SE = 0.5)", "晃动很小 (SE = 0.5)") });
         const pOurs = el("button", { className: "toggle-btn" + (Math.abs(seVal - SE_FIVE) < 0.01 ? " active" : ""), text: t("Our 5 students (SE = 1.15)", "我们的 5 人 (SE = 1.15)") });
         const pBig = el("button", { className: "toggle-btn" + (Math.abs(seVal - 5.0) < 0.01 ? " active" : ""), text: t("Huge wobble (SE = 5.0)", "晃动很大 (SE = 5.0)") });
-        presets.appendChild(pSmall);
-        presets.appendChild(pOurs);
-        presets.appendChild(pBig);
+        presets.appendChild(pSmall); presets.appendChild(pOurs); presets.appendChild(pBig);
 
+        const btnReplay = el("button", { className: "btn btn-secondary btn-sm", text: t("Replay resampling pile around 6", "重播：围绕 6 抽样堆积动画"), style: "margin-top:8px;" });
         const formula = el("div", { className: "formula-box" });
         const aside = el("div", { className: "feedback-box", style: "margin-top:8px; background:#F8FAFC; border-color:#CBD5E1; color:#334155;" });
         aside.innerHTML = t(
-          "<strong>General form (non-zero H₀):</strong> What if a claim tests a non-zero slope, like <code>H₀: β₁ = β₁,₀</code> (for example, <code>H₀: β₁ = 2</code>)? Same ruler—just measure from <code>β₁,₀</code> instead of 0: <strong>t = (β̂₁ − β₁,₀) / SE</strong>. Here <code>(6 − 2) / 1.1547 ≈ 3.46</code>.",
-          "<strong>一般形式（非 0 零假设）：</strong>如果题目检验的不是 0，而是某个指定值 <code>H₀: β₁ = β₁,₀</code>（比如 <code>H₀: β₁ = 2</code>）呢？尺子完全一样，只是起点从 0 换成 <code>β₁,₀</code>：<strong>t = (β̂₁ − β₁,₀) / SE</strong>。比如这里就是 <code>(6 − 2) / 1.1547 ≈ 3.46</code>。"
+          "<strong>General form (non-zero H₀):</strong> If a claim tests a non-zero slope <code>H₀: β₁ = β₁,₀</code> (e.g., <code>H₀: β₁ = 2</code>), use the exact same SE ruler starting from <code>β₁,₀</code>: <strong>t = (β̂₁ − β₁,₀) / SE</strong>. Here <code>(6 − 2) / 1.1547 ≈ 3.46</code>.",
+          "<strong>一般形式（非 0 零假设）：</strong>如果题目检验非 0 数值 <code>H₀: β₁ = β₁,₀</code>（如 <code>H₀: β₁ = 2</code>），尺子完全一样，只需把起点换成 <code>β₁,₀</code>：<strong>t = (β̂₁ − β₁,₀) / SE</strong>。这里即 <code>(6 − 2) / 1.1547 ≈ 3.46</code>。"
         );
 
         extraHost.appendChild(presets);
+        extraHost.appendChild(btnReplay);
         extraHost.appendChild(formula);
         extraHost.appendChild(aside);
 
         function setPreset(val, activeBtn) {
-          seVal = setStepState("w1_inf_s5_se", val);
+          seVal = setStepState("w1_inf_s6_se", val);
           [pSmall, pOurs, pBig].forEach((b) => b.classList.remove("active"));
           activeBtn.classList.add("active");
           render();
@@ -507,105 +634,254 @@ export function mountW1Inference(container, onComplete) {
         pSmall.addEventListener("click", () => setPreset(0.5, pSmall));
         pOurs.addEventListener("click", () => setPreset(SE_FIVE, pOurs));
         pBig.addEventListener("click", () => setPreset(5.0, pBig));
+        btnReplay.addEventListener("click", () => {
+          if (timer) clearInterval(timer);
+          shownCount = 2;
+          render();
+          timer = setInterval(() => {
+            shownCount = Math.min(pileOffsets.length, shownCount + 4);
+            render();
+            if (shownCount >= pileOffsets.length) { clearInterval(timer); timer = null; }
+          }, 60);
+        });
 
         function render() {
           const tVal = 6 / seVal;
+          if (bodyEl) {
+            const vEn = seVal < 0.8
+              ? "With a tight pile (<strong>SE = 0.50</strong>), 0 sits a massive <strong>t = 6 / 0.50 = 12.00</strong> rulers away—virtually impossible to reach by luck!"
+              : seVal > 3
+                ? "With a huge sloppy pile (<strong>SE = 5.00</strong>), the pile easily spills past 0: 0 is only <strong>t = 6 / 5.00 = 1.20</strong> rulers away—easily just noise!"
+                : "For our 5 students, new samples pile around 6 with typical width <strong>SE = 1.1547</strong>. Stepping from 0 to 6 takes <strong>t = 6 / 1.1547 ≈ 5.20</strong> SE rulers!";
+            const vZh = seVal < 0.8
+              ? "当抽样堆积很紧（<strong>SE = 0.50</strong>）时，0 离 6 足足有 <strong>t = 6 / 0.50 = 12.00</strong> 把尺子远，几乎不可能是运气！"
+              : seVal > 3
+                ? "当抽样堆积很松散（<strong>SE = 5.00</strong>）时，点堆直接盖过了 0：0 离 6 只有 <strong>t = 6 / 5.00 = 1.20</strong> 把尺子远，完全可能是噪声！"
+                : "对我们的 5 名同学，反复抽样得到的斜率会堆在 6 附近，典型宽度是 <strong>SE = 1.1547</strong>。用这把尺子从 0 量到 6，一共要走 <strong>t = 6 / 1.1547 ≈ 5.20</strong> 把尺子！";
+            bodyEl.innerHTML = t(
+              "On the slope number line, repeated 5-student samples pile up around 6—and the typical width of that pile is <strong>SE</strong>. Dividing the gap by SE gives the <span class='term-pill'>t-statistic</span>: <strong>t = (β̂₁ − 0) / SE</strong>. " + vEn + " So t tells us how many SE rulers separate our slope from 0.",
+              "在斜率数轴上，换批抽样得到的斜率会堆在 6 附近，这堆点的典型宽度就是 <strong>SE</strong>。用 SE 当尺子量 6 到 0 的距离，就是 <span class='term-pill'>t 值</span>：<strong>t = (β̂₁ − 0) / SE</strong>。" + vZh + " 所以 t 值就是“我们的斜率离 0 隔了几把 SE 尺子”。"
+            );
+          }
+
           svg.innerHTML = "";
-          const x0 = 36, x6 = 320;
-          const sx = (v) => x0 + (v / 6) * (x6 - x0);
+          const xMin = -3, xMax = 11;
+          const sx = (v) => 24 + ((v - xMin) / (xMax - xMin)) * 312;
+          const baseY = 124;
 
-          svg.appendChild(svgEl("line", { x1: x0, y1: 72, x2: x6, y2: 72, stroke: "#3B5BDB", "stroke-width": 4, "stroke-linecap": "round" }));
-          svg.appendChild(svgEl("circle", { cx: x0, cy: 72, r: 5, fill: "#64748B" }));
-          svg.appendChild(svgEl("circle", { cx: x6, cy: 72, r: 6, fill: "#E8590C" }));
+          // Number line axis
+          svg.appendChild(svgEl("line", { x1: 24, y1: baseY, x2: 336, y2: baseY, stroke: "#94A3B8", "stroke-width": 1.4 }));
+          // Pile of resampled slopes around 6 with width = seVal
+          const bins = {};
+          for (let i = 0; i < shownCount; i++) {
+            const val = Math.max(xMin + 0.3, Math.min(xMax - 0.3, 6 + pileOffsets[i] * seVal));
+            const bKey = Math.round(val * 3);
+            bins[bKey] = (bins[bKey] || 0) + 1;
+            const row = Math.min(7, bins[bKey] - 1);
+            svg.appendChild(svgEl("circle", {
+              cx: sx(val), cy: baseY - 8 - row * 7.5, r: 3.3,
+              fill: "#3B5BDB", opacity: 0.55,
+            }));
+          }
 
-          const stepCount = Math.floor(6 / seVal);
-          for (let k = 0; k < stepCount; k++) {
-            const a = sx(k * seVal);
-            const b = sx((k + 1) * seVal);
+          // Highlight 0 and 6 markers
+          svg.appendChild(svgEl("line", { x1: sx(0), y1: 36, x2: sx(0), y2: baseY, stroke: "#64748B", "stroke-dasharray": "4 3" }));
+          svg.appendChild(svgEl("circle", { cx: sx(0), cy: baseY, r: 5, fill: "#64748B" }));
+          svg.appendChild(svgEl("circle", { cx: sx(6), cy: baseY, r: 5.8, fill: "#E8590C" }));
+
+          // Draw SE ruler blocks between 0 and 6 below the axis
+          const fullSteps = Math.floor(6 / seVal);
+          for (let k = 0; k < fullSteps; k++) {
+            const a = sx(k * seVal), b = sx((k + 1) * seVal);
             svg.appendChild(svgEl("rect", {
-              x: a + 1.5, y: 84, width: Math.max(2, b - a - 3), height: 18, rx: 4,
-              fill: k % 2 === 0 ? "rgba(12,166,120,0.32)" : "rgba(12,166,120,0.18)",
+              x: a + 1, y: baseY + 8, width: Math.max(2, b - a - 2), height: 16, rx: 3,
+              fill: k % 2 === 0 ? "rgba(12,166,120,0.35)" : "rgba(12,166,120,0.18)",
               stroke: "#0CA678", "stroke-width": 1,
             }));
           }
-          const rem = 6 - stepCount * seVal;
+          const rem = 6 - fullSteps * seVal;
           if (rem > 0.05) {
-            const a = sx(stepCount * seVal);
+            const a = sx(fullSteps * seVal);
             svg.appendChild(svgEl("rect", {
-              x: a + 1.5, y: 84, width: Math.max(2, x6 - a - 3), height: 18, rx: 4,
+              x: a + 1, y: baseY + 8, width: Math.max(2, sx(6) - a - 2), height: 16, rx: 3,
               fill: "rgba(12,166,120,0.14)", stroke: "#0CA678", "stroke-dasharray": "3 2",
             }));
           }
 
-          const lbl0 = svgEl("text", { x: x0, y: 56, "text-anchor": "middle", fill: "#475569", "font-size": 11, "font-weight": 700 });
+          const lblT = svgEl("text", { x: 180, y: 16, "text-anchor": "middle", fill: tVal >= 3.18 ? "#0CA678" : "#E8590C", "font-size": 12.5, "font-weight": 700 });
+          lblT.textContent = t("Gap = " + tVal.toFixed(2) + " SE rulers  (t = " + tVal.toFixed(2) + ")", "距离 = " + tVal.toFixed(2) + " 把 SE 尺子（t = " + tVal.toFixed(2) + "）");
+          const lbl0 = svgEl("text", { x: sx(0), y: 32, "text-anchor": "middle", fill: "#475569", "font-size": 10, "font-weight": 700 });
           lbl0.textContent = "0 (H₀)";
-          const lbl6 = svgEl("text", { x: x6, y: 56, "text-anchor": "middle", fill: "#E8590C", "font-size": 11, "font-weight": 700 });
+          const lbl6 = svgEl("text", { x: sx(6), y: 32, "text-anchor": "middle", fill: "#E8590C", "font-size": 10, "font-weight": 700 });
           lbl6.textContent = "β̂₁ = 6";
-          const lblT = svgEl("text", { x: 180, y: 30, "text-anchor": "middle", fill: tVal >= 3.18 ? "#0CA678" : "#E8590C", "font-size": 13, "font-weight": 700 });
-          lblT.textContent = t("Distance = " + tVal.toFixed(2) + " SE rulers  (t = " + tVal.toFixed(2) + ")", "距离 = " + tVal.toFixed(2) + " 把 SE 尺子（t = " + tVal.toFixed(2) + "）");
-          const lblR = svgEl("text", { x: 180, y: 124, "text-anchor": "middle", fill: "#5F6660", "font-size": 10 });
-          lblR.textContent = t("Each green block = 1 SE (" + seVal.toFixed(2) + " pts/hr)", "每个绿色刻度 = 1 个 SE（" + seVal.toFixed(2) + " 分/小时）");
-          svg.appendChild(lbl0); svg.appendChild(lbl6); svg.appendChild(lblT); svg.appendChild(lblR);
+          svg.appendChild(lblT); svg.appendChild(lbl0); svg.appendChild(lbl6);
+
+          [-2, 0, 2, 4, 6, 8, 10].forEach((tk) => {
+            const tt = svgEl("text", { x: sx(tk), y: baseY + 39, "text-anchor": "middle", fill: "#5F6660", "font-size": 9.5 });
+            tt.textContent = String(tk);
+            svg.appendChild(tt);
+          });
+          const cap = svgEl("text", { x: 180, y: 183, "text-anchor": "middle", fill: "#5F6660", "font-size": 9.5 });
+          cap.textContent = t("Blue dots = resampled slopes around 6 · Green blocks = 1 SE (" + seVal.toFixed(2) + ")", "蓝点 = 围绕 6 的重抽样斜率 · 绿块 = 1 把 SE 尺子 (" + seVal.toFixed(2) + ")");
+          svg.appendChild(cap);
 
           formula.innerHTML = "t = (6 − 0) / " + seVal.toFixed(2) + " = <strong>" + tVal.toFixed(2) + "</strong>";
-          if (bodyEl) {
-            const vEn = seVal < 0.8 ? "With tiny wobble (SE = 0.50), 6 is a massive <strong>t = 12.00</strong> standard errors above 0!" : seVal > 3 ? "With huge wobble (SE = 5.00), 6 is only <strong>t = 1.20</strong> standard errors above 0—easily buried in noise!" : "For our 5 students (SE = 1.15), <strong>t = 6 / 1.1547 ≈ 5.20</strong>—over 5 standard errors above 0!";
-            const vZh = seVal < 0.8 ? "当晃动很小 (SE = 0.50) 时，6 高出 0 足足 <strong>t = 12.00</strong> 个标准误，非常惊人！" : seVal > 3 ? "当晃动很大 (SE = 5.00) 时，6 仅仅高出 0 <strong>t = 1.20</strong> 个标准误——很容易淹没在噪声里！" : "代入我们的 5 名学生 (SE = 1.15)：<strong>t = 6 / 1.1547 ≈ 5.20</strong>——高出 0 足足 5.20 个标准误！";
-            bodyEl.innerHTML = t("To judge how surprising <strong>β̂₁ = 6</strong> is compared to <strong>0</strong>, we divide by SE to use it as our ruler: <span class='term-pill'>t = (β̂₁ − 0) / SE</span>. " + vEn + " So t turns our slope into a universal signal-to-noise score.", "要判断 <strong>β̂₁ = 6</strong> 离 <strong>0</strong> 到底算不算远，我们用 SE 当尺子去量：<span class='term-pill'>t = (β̂₁ − 0) / SE</span>。" + vZh + " 所以 t 值把斜率换算成了通用的“信噪比”。");
-          }
         }
+        render();
+        return () => { if (timer) clearInterval(timer); };
+      },
+    },
+
+    // ── STEP 15: Where the t-Distribution Comes From (Animated Accumulation, df=3) ──
+    {
+      badge: t("Step 7 · Building the t-Distribution", "第 7 步 · t 分布从哪来"),
+      title: t("If H₀ were true, what t values happen by luck?", "如果 H₀ 为真，纯靠运气会掉出什么 t 值？"),
+      body: t(
+        "We measured our gap as <strong>t = 5.20</strong>. To know if 5.20 is truly rare, imagine the skeptical world where <strong>H₀: β₁ = 0 is true</strong>: sample slopes would pile around 0. Convert each random sample into its t value (<code>t = β̂₁ / SE</code>) and let them drop below—they accumulate into a bell-shaped curve called the <span class='term-pill'>t-distribution (df = 3)</span>! Tap <strong>“Drop 30 t values”</strong> to watch the curve form from pure luck. So this curve is our map of “normal luck” under H₀.",
+        "刚才我们算出自己的距离是 <strong>t = 5.20</strong>。要知道 5.20 算不算罕见，我们回到怀疑者的世界——假设 <strong>H₀: β₁ = 0 真的成立</strong>，样本斜率就会堆在 0 附近。把每一批随机样本都换算成 <code>t = β̂₁ / SE</code> 往下掉，它们会堆出一条钟形曲线——这就是 <span class='term-pill'>t 分布 (df = 3)</span>！点<strong>「再掉 30 个 t 值」</strong>看它怎么一点点堆出来。所以这条曲线就是 H₀ 下“正常运气”的分布图。"
+      ),
+      mount({ stageHost, extraHost }) {
+        const xs = [1, 2, 3, 4, 5];
+        const tVals = [];
+        function sampleNullT() {
+          const pts = xs.map((x) => ({ x, y: 58 + randNorm() * RSE_FIVE }));
+          const o = computeOLS(pts);
+          const rse = Math.sqrt(o.ssres / 3);
+          const se = rse / Math.sqrt(10);
+          return se > 1e-6 ? o.b1 / se : 0;
+        }
+        for (let i = 0; i < 40; i++) tVals.push(sampleNullT());
+
+        const svg = svgEl("svg", { class: "svg-stage", viewBox: "0 0 360 190" });
+        stageHost.appendChild(svg);
+
+        const recap = el("div", {
+          className: "recap-box",
+          html: t(
+            "<strong>Quick recap from 1.2:</strong> Fitting an intercept and slope uses 2 degrees of freedom, so 5 students leave <strong>df = n − 2 = 3</strong>.",
+            "<strong>1.2 速记回顾：</strong>拟合截距和斜率消耗 2 个自由度，所以 5 名学生剩下 <strong>df = n − 2 = 3</strong>。"
+          ),
+        });
+        const btnRow = el("div", { className: "btn-row", style: "margin-top:8px;" });
+        const b30 = el("button", { className: "btn btn-primary btn-sm", text: t("Drop 30 random t values", "掉下 30 个随机 t 值") });
+        const b150 = el("button", { className: "btn btn-secondary btn-sm", text: t("Drop 150 t values", "连掉 150 个 t 值") });
+        btnRow.appendChild(b30); btnRow.appendChild(b150);
+        const strip = el("div", { className: "stat-strip cols-2" });
+        extraHost.appendChild(recap);
+        extraHost.appendChild(btnRow);
+        extraHost.appendChild(strip);
+
+        function render() {
+          svg.innerHTML = "";
+          const xMin = -6.5, xMax = 6.5, base = 152, bins = 26;
+          const sx = (z) => 22 + ((z - xMin) / (xMax - xMin)) * 316;
+          const sy = (d) => base - (d / 0.42) * 118;
+          const counts = new Array(bins).fill(0);
+          const binStep = (xMax - xMin) / bins;
+          tVals.forEach((v) => {
+            if (v >= xMin && v <= xMax) {
+              const idx = Math.min(bins - 1, Math.floor((v - xMin) / binStep));
+              counts[idx]++;
+            }
+          });
+
+          svg.appendChild(svgEl("line", { x1: 22, y1: base, x2: 338, y2: base, stroke: "#94A3B8" }));
+          // Histogram normalized to density scale
+          const barW = 316 / bins - 1.5;
+          counts.forEach((c, i) => {
+            if (!c) return;
+            const dens = c / (tVals.length * binStep);
+            const yTop = Math.max(22, sy(dens));
+            svg.appendChild(svgEl("rect", {
+              x: 22 + i * (316 / bins) + 0.75, y: yTop, width: barW, height: base - yTop, rx: 1.5,
+              fill: "rgba(59,91,219,0.28)", stroke: "rgba(59,91,219,0.45)", "stroke-width": 0.6,
+            }));
+          });
+
+          // Smooth theoretical t(df=3) curve
+          let dCurve = "";
+          for (let i = 0; i <= 120; i++) {
+            const z = xMin + (i / 120) * (xMax - xMin);
+            dCurve += (i === 0 ? "M " : "L ") + sx(z).toFixed(1) + " " + sy(tPdfDf3(z)).toFixed(1) + " ";
+          }
+          svg.appendChild(svgEl("path", { d: dCurve, fill: "none", stroke: "#3B5BDB", "stroke-width": 2.3 }));
+
+          [-6, -4, -2, 0, 2, 4, 6].forEach((tk) => {
+            const tt = svgEl("text", { x: sx(tk), y: base + 14, "text-anchor": "middle", fill: "#5F6660", "font-size": 9.5 });
+            tt.textContent = String(tk);
+            svg.appendChild(tt);
+          });
+          const cap = svgEl("text", { x: 180, y: 182, "text-anchor": "middle", fill: "#5F6660", "font-size": 10 });
+          cap.textContent = t("Blue bars = simulated luck under H₀ · Curve = exact t-distribution (df = 3)", "蓝色柱 = H₀ 下模拟掉出的 t 值 · 蓝线 = 精确 t 分布 (df = 3)");
+          svg.appendChild(cap);
+
+          const extremeCount = tVals.filter((v) => Math.abs(v) >= T_FIVE).length;
+          strip.innerHTML = "";
+          strip.appendChild(el("div", { className: "stat-pill" }, [
+            el("span", { className: "k", text: t("Simulated H₀ draws", "已模拟 H₀ 样本数") }),
+            el("span", { className: "v", text: String(tVals.length) }),
+          ]));
+          strip.appendChild(el("div", { className: "stat-pill good" }, [
+            el("span", { className: "k", text: t("Reached |t| ≥ 5.20", "达到 |t| ≥ 5.20 的次数") }),
+            el("span", { className: "v", text: extremeCount + " (" + ((extremeCount / tVals.length) * 100).toFixed(1) + "%)" }),
+          ]));
+        }
+
+        b30.addEventListener("click", () => { for (let i = 0; i < 30; i++) tVals.push(sampleNullT()); render(); });
+        b150.addEventListener("click", () => { for (let i = 0; i < 150; i++) tVals.push(sampleNullT()); render(); });
         render();
       },
     },
 
-    // ── STEP 6: Exact t-distribution (df=3) & Two-tailed p-value ──
+    // ── STEP 12: Where Our t = 5.20 Lands -> Two-Tailed p-Value ──
     {
-      badge: t("Step 6 · Exact Two-Tailed p-Value", "第 6 步 · 多远才算够远？双侧 p 值"),
-      title: t("Turn t = 5.20 into a probability: p = 0.014 < 0.05", "把 t = 5.20 换成概率：精确双侧 p = 0.014 < 0.05"),
-      body: t(
-        "We found <strong>t = 5.20</strong>—but how far is far enough to rule out luck? When H₀: β₁ = 0 is true, sample t values follow a <strong>t-distribution with df = n − 2 = 3</strong> (the same <code>df = 3</code> from RSE in 1.2!). The <strong>two-tailed p-value</strong> is the shaded area in <em>both</em> tails at least as extreme as ±5.20. For our 5 students (df = 3), <strong>p = 0.0138 ≈ 0.014</strong>. Using the standard threshold <strong>α = 0.05</strong>, since <strong>p = 0.014 &lt; 0.05</strong>, we <strong>reject H₀</strong>! (Remember: p is the chance of data this extreme <em>if H₀ is true</em>—never “the probability that H₀ is true”.)",
-        "我们算出了 <strong>t = 5.20</strong>，但到底多远才算“不是运气”？当 H₀: β₁ = 0 成立时，样本 t 值服从<strong>自由度 df = n − 2 = 3 的 t 分布</strong>（正是 1.2 里算 RSE 的那个 <code>df = 3</code>！）。<strong>双侧 p 值</strong>就是曲线两端至少像 ±5.20 这么极端的阴影面积。对我们的 5 名学生（df = 3），精确算出 <strong>p = 0.0138 ≈ 0.014</strong>。按常用门槛 <strong>α = 0.05</strong>，因为 <strong>p = 0.014 &lt; 0.05</strong>，我们<strong>拒绝 H₀</strong>！（牢记：p 值是“假如 H₀ 为真，看到至少这么极端数据的概率”，绝不是“H₀ 为真的概率”。）"
-      ),
-      mount({ stageHost, extraHost }) {
-        let tVal = getStepState("w1_inf_s6_t", T_FIVE);
-        const svg = svgEl("svg", { class: "svg-stage", viewBox: "0 0 360 190" });
+      badge: t("Step 8 · The Two-Tailed p-Value", "第 8 步 · 认识双侧 p 值"),
+      title: t("How rare is t = 5.20? Shade both tails to get the p-value", "t = 5.20 有多罕见？两端阴影面积就是双侧 p 值"),
+      body: t("Loading...", "加载中..."),
+      mount({ stageHost, extraHost, bodyEl }) {
+        let tVal = getStepState("w1_inf_s8_t", 5.20);
+        const svg = svgEl("svg", { class: "svg-stage", viewBox: "0 0 360 186" });
         stageHost.appendChild(svg);
 
         const row = el("div", { className: "slider-row", style: "margin-top:8px;" });
-        const lbl = el("span", { text: t("Explore t (df = 3)", "拖动试试 t (df = 3)") });
+        const lbl = el("span", { text: t("Slide t (df = 3)", "拖动试试 t (df = 3)") });
         const input = el("input", { type: "range", min: -6.5, max: 6.5, step: 0.05, value: tVal.toFixed(2) });
-        const valEl = el("span", { className: "val", text: T_FIVE.toFixed(2) });
+        const valEl = el("span", { className: "val", text: tVal.toFixed(2) });
         row.appendChild(lbl); row.appendChild(input); row.appendChild(valEl);
 
         const btnReset = el("button", { className: "btn btn-secondary btn-sm", text: t("Reset to our 5 students (t = 5.20)", "回到我们的 5 人样本 (t = 5.20)"), style: "margin-top:8px;" });
-        const strip = el("div", { className: "stat-strip cols-3" });
-        extraHost.appendChild(el("div", { className: "recap-box", html: t("<strong>Quick recap from 1.2:</strong> Fitting an intercept and slope uses 2 degrees of freedom, so 5 students leave <strong>df = n − 2 = 3</strong>.", "<strong>1.2 速记回顾：</strong>拟合截距和斜率消耗 2 个自由度，所以 5 名学生剩下 <strong>df = n − 2 = 3</strong>。") }));
+        const strip = el("div", { className: "stat-strip cols-2" });
         extraHost.appendChild(row);
         extraHost.appendChild(btnReset);
         extraHost.appendChild(strip);
 
         function render() {
           valEl.textContent = tVal.toFixed(2);
+          const absT = Math.abs(tVal);
           const p = twoTailedPDf3(tVal);
-          const sig = p < 0.05;
+          const pStr = p < 0.001 ? "< 0.001" : p.toFixed(4);
+          const pctStr = (p * 100).toFixed(2) + "%";
+          const isOurs = Math.abs(absT - 5.20) < 0.04;
+
+          if (bodyEl) {
+            bodyEl.innerHTML = t(
+              "Now drop " + (isOurs ? "<strong>our 5 students’ t = 5.20</strong>" : "<strong>t = " + tVal.toFixed(2) + "</strong>") + " onto the t-distribution (df = 3). Because a surprising slope could tilt either positive (≥ +" + absT.toFixed(2) + ") or negative (≤ −" + absT.toFixed(2) + "), we shade <strong>both tails</strong>. That combined shaded area is the <span class='term-pill teal'>two-tailed p-value</span>: here <strong>p = " + pStr + "</strong> (" + pctStr + " chance under H₀). So the smaller the p-value, the rarer our result is under H₀.",
+              "现在把" + (isOurs ? "<strong>我们 5 名同学的 t = 5.20</strong>" : "<strong>t = " + tVal.toFixed(2) + "</strong>") + "放回这条 t 分布 (df = 3) 上。因为意外的斜率既可能往正方向偏（≥ +" + absT.toFixed(2) + "），也可能往负方向偏（≤ −" + absT.toFixed(2) + "），所以我们把<strong>左右两端</strong>一起涂上阴影。两块阴影加起来的面积就是 <span class='term-pill teal'>双侧 p 值</span>：当前 <strong>p = " + pStr + "</strong>（在 H₀ 下概率仅 " + pctStr + "）。所以 p 值越小，说明在 H₀ 下看到这么极端的结果越罕见。"
+            );
+          }
+
           svg.innerHTML = "";
-
-          const xMin = -6.8, xMax = 6.8, base = 152;
+          const xMin = -6.8, xMax = 6.8, base = 148;
           const sx = (z) => 22 + ((z - xMin) / (xMax - xMin)) * 316;
-          const sy = (d) => base - (d / 0.40) * 116;
-
+          const sy = (d) => base - (d / 0.40) * 114;
           svg.appendChild(svgEl("line", { x1: 22, y1: base, x2: 338, y2: base, stroke: "#94A3B8" }));
-          [-TCRIT_95_DF3, TCRIT_95_DF3].forEach((c) => {
-            svg.appendChild(svgEl("line", { x1: sx(c), y1: 42, x2: sx(c), y2: base, stroke: "#CBD5E1", "stroke-dasharray": "3 3" }));
-          });
 
           let dCurve = "";
           for (let i = 0; i <= 140; i++) {
             const z = xMin + (i / 140) * (xMax - xMin);
             dCurve += (i === 0 ? "M " : "L ") + sx(z).toFixed(1) + " " + sy(tPdfDf3(z)).toFixed(1) + " ";
           }
-
-          const absT = Math.min(6.6, Math.abs(tVal));
+          const clampA = Math.min(6.6, absT);
           function tailPath(from, to) {
             let d = "M " + sx(from).toFixed(1) + " " + base + " ";
             for (let i = 0; i <= 36; i++) {
@@ -615,27 +891,23 @@ export function mountW1Inference(container, onComplete) {
             d += "L " + sx(to).toFixed(1) + " " + base + " Z";
             return d;
           }
-          const fillCol = sig ? "rgba(12,166,120,0.38)" : "rgba(232,89,12,0.30)";
-          svg.appendChild(svgEl("path", { d: tailPath(xMin, -absT), fill: fillCol }));
-          svg.appendChild(svgEl("path", { d: tailPath(absT, xMax), fill: fillCol }));
+          svg.appendChild(svgEl("path", { d: tailPath(xMin, -clampA), fill: "rgba(12,166,120,0.40)" }));
+          svg.appendChild(svgEl("path", { d: tailPath(clampA, xMax), fill: "rgba(12,166,120,0.40)" }));
           svg.appendChild(svgEl("path", { d: dCurve, fill: "none", stroke: "#3B5BDB", "stroke-width": 2.2 }));
 
           const tc = Math.max(xMin, Math.min(xMax, tVal));
-          svg.appendChild(svgEl("line", {
-            x1: sx(tc), y1: 24, x2: sx(tc), y2: base,
-            stroke: sig ? "#0CA678" : "#E8590C", "stroke-width": 2.2, "stroke-dasharray": "4 3",
-          }));
-          const tag = svgEl("text", { x: sx(tc), y: 18, "text-anchor": "middle", fill: sig ? "#0CA678" : "#E8590C", "font-size": 10.5, "font-weight": 700 });
+          svg.appendChild(svgEl("line", { x1: sx(tc), y1: 24, x2: sx(tc), y2: base, stroke: "#E8590C", "stroke-width": 2.2, "stroke-dasharray": "4 3" }));
+          const tag = svgEl("text", { x: sx(tc), y: 18, "text-anchor": "middle", fill: "#E8590C", "font-size": 10.5, "font-weight": 700 });
           tag.textContent = "t = " + tVal.toFixed(2);
           svg.appendChild(tag);
 
-          [-6, -3.18, 0, 3.18, 6].forEach((tick) => {
-            const tx = svgEl("text", { x: sx(tick), y: base + 14, "text-anchor": "middle", fill: "#5F6660", "font-size": 9.5 });
-            tx.textContent = String(tick);
-            svg.appendChild(tx);
+          [-6, -4, -2, 0, 2, 4, 6].forEach((tk) => {
+            const tt = svgEl("text", { x: sx(tk), y: base + 14, "text-anchor": "middle", fill: "#5F6660", "font-size": 9.5 });
+            tt.textContent = String(tk);
+            svg.appendChild(tt);
           });
-          const cap = svgEl("text", { x: 180, y: 184, "text-anchor": "middle", fill: "#5F6660", "font-size": 9.5 });
-          cap.textContent = t("t-distribution (df = 3) · α = 0.05 cutoff at ±3.182", "t 分布 (df = 3) · α = 0.05 临界线在 ±3.182");
+          const cap = svgEl("text", { x: 180, y: 179, "text-anchor": "middle", fill: "#5F6660", "font-size": 9.5 });
+          cap.textContent = t("Shaded area in both tails = two-tailed p = " + pStr, "左右两块阴影面积之和 = 双侧 p 值 = " + pStr);
           svg.appendChild(cap);
 
           strip.innerHTML = "";
@@ -643,25 +915,149 @@ export function mountW1Inference(container, onComplete) {
             el("span", { className: "k", text: "t (df = 3)" }),
             el("span", { className: "v", text: tVal.toFixed(2) }),
           ]));
-          strip.appendChild(el("div", { className: "stat-pill " + (sig ? "good" : "warn") }, [
-            el("span", { className: "k", text: t("Two-tailed p", "双侧 p 值") }),
-            el("span", { className: "v", text: p < 0.001 ? "< 0.001" : p.toFixed(4) }),
-          ]));
-          strip.appendChild(el("div", { className: "stat-pill " + (sig ? "good" : "warn") }, [
-            el("span", { className: "k", text: t("Decision (α=0.05)", "结论 (α=0.05)") }),
-            el("span", { className: "v", text: sig ? t("Reject H₀", "拒绝 H₀") : t("Keep H₀", "不拒绝 H₀") }),
+          strip.appendChild(el("div", { className: "stat-pill good" }, [
+            el("span", { className: "k", text: t("Two-tailed p-value", "双侧 p 值") }),
+            el("span", { className: "v", text: pStr + " (" + pctStr + ")" }),
           ]));
         }
 
-        input.addEventListener("input", () => { tVal = setStepState("w1_inf_s6_t", parseFloat(input.value)); render(); });
-        btnReset.addEventListener("click", () => { tVal = setStepState("w1_inf_s6_t", T_FIVE); input.value = T_FIVE.toFixed(2); render(); });
+        input.addEventListener("input", () => { tVal = setStepState("w1_inf_s8_t", parseFloat(input.value)); render(); });
+        btnReset.addEventListener("click", () => { tVal = setStepState("w1_inf_s8_t", 5.20); input.value = "5.20"; render(); });
         render();
       },
     },
 
+    // ── STEP 13: Making the Decision — Compare p with α = 0.05 (+ Misconception) ──
+    {
+      badge: t("Step 9 · The α = 0.05 Decision Rule", "第 9 步 · 用 α = 0.05 做决策"),
+      title: t("Compare p with α = 0.05 — and avoid the classic p-value trap", "拿 p 值跟 α = 0.05 比大小（附经典误区排雷）"),
+      body: t("Loading...", "加载中..."),
+      mount({ stageHost, extraHost, bodyEl }) {
+        let caseId = getStepState("w1_inf_s9_case", "ours");
+        const svg = svgEl("svg", { class: "svg-stage", viewBox: "0 0 360 115" });
+        stageHost.appendChild(svg);
+
+        const toggle = el("div", { className: "toggle-group" });
+        const bOurs = el("button", { className: "toggle-btn" + (caseId === "ours" ? " active" : ""), text: t("Our 5 students (p = 0.0138)", "我们的 5 人 (p = 0.0138)") });
+        const bHigh = el("button", { className: "toggle-btn" + (caseId === "high" ? " active" : ""), text: t("Noisy sample (p = 0.1200)", "普通波动样本 (p = 0.1200)") });
+        toggle.appendChild(bOurs); toggle.appendChild(bHigh);
+
+        const trap = el("div", {
+          className: "feedback-box bad",
+          style: "margin-top:10px;",
+          html: t(
+            "<strong>Classic trap to avoid:</strong> <code>p = 0.0138</code> is <strong>NOT</strong> “a 1.38% probability that H₀ is true.” It is the probability of seeing data at least this extreme <em>if H₀ were true</em>.",
+            "<strong>考场高频误区：</strong><code>p = 0.0138</code> <strong>绝不是</strong>“H₀ 为真的概率只有 1.38%”！它的准确含义是：<em>假如 H₀ 为真</em>，抽到至少这么极端数据的概率只有 1.38%。"
+          ),
+        });
+        extraHost.appendChild(toggle);
+        extraHost.appendChild(trap);
+
+        function render() {
+          const pVal = caseId === "ours" ? 0.0138 : 0.12;
+          const sig = pVal < 0.05;
+          if (bodyEl) {
+            bodyEl.innerHTML = sig
+              ? t(
+                  "To turn a p-value into a clear yes/no call, we compare it against the standard cutoff <strong>α = 0.05</strong> (5%). For our 5 students, <strong>p = 0.0138 &lt; 0.05</strong>—too rare to blame on luck! So we <strong>reject H₀: β₁ = 0</strong> and conclude study hours have a statistically significant linear relationship with exam scores.",
+                  "为了把 p 值变成明确的结论，我们拿它跟常用门槛 <strong>α = 0.05</strong>（5%）比大小。对我们的 5 名同学，<strong>p = 0.0138 &lt; 0.05</strong>——靠纯运气太难发生！所以我们<strong>拒绝 H₀: β₁ = 0</strong>，认为复习时长与分数存在统计显著的线性关系。"
+                )
+              : t(
+                  "Now compare a noisier sample with <strong>p = 0.1200 ≥ 0.05</strong>: a 12% chance under H₀ is well within ordinary luck! So we <strong>fail to reject H₀</strong> (not enough evidence to rule out β₁ = 0).",
+                  "换一个波动更大的样本：<strong>p = 0.1200 ≥ 0.05</strong>，在 H₀ 下有 12% 的概率碰巧出现，并不算稀奇！所以我们<strong>不拒绝 H₀</strong>（没有足够证据否定 β₁ = 0）。"
+                );
+          }
+
+          svg.innerHTML = "";
+          const sx = (v) => 30 + (Math.min(0.16, v) / 0.16) * 300;
+          // Bar track
+          svg.appendChild(svgEl("rect", { x: 30, y: 48, width: 300, height: 22, rx: 6, fill: "#F1EFEA" }));
+          // Reject zone (0 to 0.05)
+          svg.appendChild(svgEl("rect", { x: 30, y: 48, width: sx(0.05) - 30, height: 22, rx: 6, fill: "rgba(12,166,120,0.22)" }));
+          // Alpha = 0.05 line
+          svg.appendChild(svgEl("line", { x1: sx(0.05), y1: 30, x2: sx(0.05), y2: 80, stroke: "#0CA678", "stroke-width": 2.2, "stroke-dasharray": "4 3" }));
+          const aLbl = svgEl("text", { x: sx(0.05), y: 22, "text-anchor": "middle", fill: "#0CA678", "font-size": 10.5, "font-weight": 700 });
+          aLbl.textContent = "α = 0.05";
+          svg.appendChild(aLbl);
+          // Current p marker
+          const col = sig ? "#0CA678" : "#E8590C";
+          svg.appendChild(svgEl("circle", { cx: sx(pVal), cy: 59, r: 7, fill: col, stroke: "#FFF", "stroke-width": 2 }));
+          const pLbl = svgEl("text", { x: sx(pVal), y: 98, "text-anchor": "middle", fill: col, "font-size": 11, "font-weight": 700 });
+          pLbl.textContent = "p = " + pVal.toFixed(4) + " → " + (sig ? t("Reject H₀", "拒绝 H₀") : t("Fail to reject H₀", "不拒绝 H₀"));
+          svg.appendChild(pLbl);
+        }
+
+        bOurs.addEventListener("click", () => { caseId = setStepState("w1_inf_s9_case", "ours"); bOurs.classList.add("active"); bHigh.classList.remove("active"); render(); });
+        bHigh.addEventListener("click", () => { caseId = setStepState("w1_inf_s9_case", "high"); bHigh.classList.add("active"); bOurs.classList.remove("active"); render(); });
+        render();
+      },
+    },
+
+    // ── STEP 14: Another Way to Decide — Critical Value ±3.182 (Bridges into 95% CI!) ──
+    {
+      badge: t("Step 10 · Critical Value (±3.182)", "第 10 步 · 另一种判法：临界值 ±3.182"),
+      title: t("Another way to decide: compare |t| with ±3.182 (same verdict!)", "另一种等价判法：直接拿 |t| 和 ±3.182 比（结论完全相同）"),
+      body: t(
+        "In Step 9 we compared <strong>areas</strong> (<code>p &lt; 0.05</code>). You can also compare <strong>t values directly</strong>: on the df = 3 curve, the exact cutoffs that leave <strong>2.5% in each tail</strong> (5% total = α) are <span class='term-pill'>±t_crit = ±3.182</span>. Because our <strong>t = 5.20 &gt; 3.182</strong>, it lands well inside the rejection zone—giving the exact same verdict: <strong>reject H₀</strong>! And we’ll reuse <code>t_crit = 3.182</code> on the very next page to build our 95% confidence interval.",
+        "第 9 步我们比的是<strong>面积</strong>（<code>p &lt; 0.05</code>）。其实也可以直接比 <strong>t 值</strong>：在 df = 3 的 t 分布上，左右各切出 <strong>2.5% 尾巴</strong>（合起来刚好 5% = α）的临界线正好在 <span class='term-pill'>±t_crit = ±3.182</span>。因为我们的 <strong>t = 5.20 &gt; 3.182</strong>，稳稳落进拒绝域，结论一模一样：<strong>拒绝 H₀</strong>！而且下一页我们立刻会用 <code>t_crit = 3.182</code> 来搭建 95% 置信区间！"
+      ),
+      mount({ stageHost, extraHost }) {
+        const svg = svgEl("svg", { class: "svg-stage", viewBox: "0 0 360 185" });
+        stageHost.appendChild(svg);
+
+        const xMin = -6.8, xMax = 6.8, base = 146;
+        const sx = (z) => 22 + ((z - xMin) / (xMax - xMin)) * 316;
+        const sy = (d) => base - (d / 0.40) * 112;
+        svg.appendChild(svgEl("line", { x1: 22, y1: base, x2: 338, y2: base, stroke: "#94A3B8" }));
+
+        let dCurve = "";
+        for (let i = 0; i <= 140; i++) {
+          const z = xMin + (i / 140) * (xMax - xMin);
+          dCurve += (i === 0 ? "M " : "L ") + sx(z).toFixed(1) + " " + sy(tPdfDf3(z)).toFixed(1) + " ";
+        }
+        function tailPath(from, to) {
+          let d = "M " + sx(from).toFixed(1) + " " + base + " ";
+          for (let i = 0; i <= 32; i++) {
+            const z = from + (i / 32) * (to - from);
+            d += "L " + sx(z).toFixed(1) + " " + sy(tPdfDf3(z)).toFixed(1) + " ";
+          }
+          d += "L " + sx(to).toFixed(1) + " " + base + " Z";
+          return d;
+        }
+        svg.appendChild(svgEl("path", { d: tailPath(xMin, -TCRIT_95_DF3), fill: "rgba(224,49,49,0.22)" }));
+        svg.appendChild(svgEl("path", { d: tailPath(TCRIT_95_DF3, xMax), fill: "rgba(224,49,49,0.22)" }));
+        svg.appendChild(svgEl("path", { d: dCurve, fill: "none", stroke: "#3B5BDB", "stroke-width": 2.2 }));
+
+        [-TCRIT_95_DF3, TCRIT_95_DF3].forEach((c) => {
+          svg.appendChild(svgEl("line", { x1: sx(c), y1: 30, x2: sx(c), y2: base, stroke: "#E03131", "stroke-width": 1.8, "stroke-dasharray": "4 3" }));
+          const cl = svgEl("text", { x: sx(c), y: 24, "text-anchor": "middle", fill: "#E03131", "font-size": 10, "font-weight": 700 });
+          cl.textContent = (c > 0 ? "+" : "−") + "3.182";
+          svg.appendChild(cl);
+        });
+        // Our t = 5.20 marker
+        svg.appendChild(svgEl("line", { x1: sx(T_FIVE), y1: 42, x2: sx(T_FIVE), y2: base, stroke: "#0CA678", "stroke-width": 2.4 }));
+        svg.appendChild(svgEl("circle", { cx: sx(T_FIVE), cy: base, r: 5, fill: "#0CA678" }));
+        const tl = svgEl("text", { x: sx(T_FIVE), y: 38, "text-anchor": "middle", fill: "#0CA678", "font-size": 10.5, "font-weight": 700 });
+        tl.textContent = "t = 5.20";
+        svg.appendChild(tl);
+
+        const mid = svgEl("text", { x: sx(0), y: 122, "text-anchor": "middle", fill: "#3B5BDB", "font-size": 10.5, "font-weight": 700 });
+        mid.textContent = t("Middle 95%", "中间 95%");
+        svg.appendChild(mid);
+        const cap = svgEl("text", { x: 180, y: 176, "text-anchor": "middle", fill: "#5F6660", "font-size": 9.5 });
+        cap.textContent = t("Red tails = 2.5% each (α = 0.05 total) · Our t = 5.20 > 3.182 → Reject H₀", "红色两尾各 2.5%（共 α = 0.05）· 我们的 t = 5.20 > 3.182 → 拒绝 H₀");
+        svg.appendChild(cap);
+
+        extraHost.innerHTML = "<div class='calc-table-wrap'><table class='calc-table'><thead><tr>"
+          + "<th>" + t("Method", "判断方法") + "</th><th>" + t("Rule (α = 0.05)", "门槛 (α = 0.05)") + "</th><th>" + t("Our 5 students", "我们的 5 人") + "</th></tr></thead><tbody>"
+          + "<tr><td>" + t("p-value", "p 值法") + "</td><td>p &lt; 0.05</td><td>0.0138 &lt; 0.05 ✓</td></tr>"
+          + "<tr><td>" + t("Critical t", "临界值法") + "</td><td>|t| &gt; 3.182</td><td>5.20 &gt; 3.182 ✓</td></tr>"
+          + "</tbody></table></div>";
+      },
+    },
     // ── STEP 7: 95% Confidence Interval, Golden Rule & Precision ──
     {
-      badge: t("Step 7 · 95% Confidence Interval", "第 7 步 · 95% 置信区间与精度"),
+      badge: t("Step 11 · 95% Confidence Interval", "第 11 步 · 95% 置信区间与精度"),
       title: t("Not just “not zero”: our 95% CI is [2.33, 9.67]", "不只看“是不是 0”：我们的 95% CI 是 [2.33, 9.67]"),
       body: t(
         "Rejecting H₀ tells us β₁ is probably not 0, but a p-value alone doesn’t say <em>how large</em> the effect might be. A <strong>95% Confidence Interval</strong> gives a plausible range: <span class='term-pill teal'>β̂₁ ± t_crit(df=3) × SE</span>. For df = 3, <code>t_crit = 3.182</code>, so <strong>6 ± 3.182 × 1.1547 = [2.33, 9.67]</strong>. <strong>Golden rule:</strong> 0 is outside the 95% CI ⇔ two-tailed p &lt; 0.05! A <strong>narrower CI</strong> means higher precision (smaller SE), and raising confidence to 99% (<code>t_crit = 5.841</code>) widens it to <strong>[−0.74, 12.74]</strong>—which contains 0 (matching p = 0.014 &gt; 0.01). So a CI tells you more than a p-value alone.",
@@ -754,11 +1150,11 @@ export function mountW1Inference(container, onComplete) {
 
     // ── STEP 8: SE Inaccuracy Cascade ──
     {
-      badge: t("Step 8 · When SE Goes Wrong", "第 8 步 · SE 算错的连锁反应"),
+      badge: t("Step 12 · When SE Goes Wrong", "第 12 步 · SE 算错的连锁反应"),
       title: t("If SE is inaccurate, which numbers break downstream?", "如果标准误 SE 算不准，后面哪些指标会跟着全错？"),
       body: t(
-        "Look back at Steps 5–7: <strong>t</strong>, <strong>p</strong>, and the <strong>95% CI</strong> all rely directly on <strong>SE(β̂₁)</strong>. Later (in Chapter 6) you’ll see that broken regression assumptions—like uneven error spread or non-independent data—make the ordinary SE formula inaccurate. When SE is wrong, <strong>t, p, and the CI all become wrong</strong>, whereas the OLS slope point estimate <strong>β̂₁ = 6 does not use SE at all and stays unaffected</strong>! So getting SE right is essential for valid inference.",
-        "回头看第 5–7 步：<strong>t 值</strong>、<strong>p 值</strong>和 <strong>95% CI</strong> 全都直接用到了 <strong>SE(β̂₁)</strong>。后面第 6 章你会见到，一旦违背某些回归假设（比如异方差或观测不独立），普通 SE 就会算不准。此时 <strong>t 值、p 值和 CI 会连环出错</strong>，而 OLS 斜率点估计 <strong>β̂₁ = 6 压根不用 SE，完全不受影响</strong>！所以 SE 准不准，直接决定整个统计推断靠不靠谱。"
+        "Look back at Steps 6–11: <strong>t</strong>, <strong>p</strong>, and the <strong>95% CI</strong> all rely directly on <strong>SE(β̂₁)</strong>. Later (in Chapter 6) you’ll see that broken regression assumptions—like uneven error spread or non-independent data—make the ordinary SE formula inaccurate. When SE is wrong, <strong>t, p, and the CI all become wrong</strong>, whereas the OLS slope point estimate <strong>β̂₁ = 6 does not use SE at all and stays unaffected</strong>! So getting SE right is essential for valid inference.",
+        "回头看第 6–11 步：<strong>t 值</strong>、<strong>p 值</strong>和 <strong>95% CI</strong> 全都直接用到了 <strong>SE(β̂₁)</strong>。后面第 6 章你会见到，一旦违背某些回归假设（比如异方差或观测不独立），普通 SE 就会算不准。此时 <strong>t 值、p 值和 CI 会连环出错</strong>，而 OLS 斜率点估计 <strong>β̂₁ = 6 压根不用 SE，完全不受影响</strong>！所以 SE 准不准，直接决定整个统计推断靠不靠谱。"
       ),
       mount({ stageHost, extraHost }) {
         let mode = getStepState("w1_inf_s8_mode", "true");
@@ -802,7 +1198,7 @@ export function mountW1Inference(container, onComplete) {
 
     // ── STEP 9: Reading Real R Output (Cars93) ──
     {
-      badge: t("Step 9 · Real R Output", "第 9 步 · 读懂真实 R 输出"),
+      badge: t("Step 13 · Real R Output", "第 13 步 · 读懂真实 R 输出"),
       badgeTone: "amber",
       title: t("Now read a real R summary(lm) output with the exact same parts", "现在用同一套积木，读懂真实 R 回归输出"),
       body: t(
@@ -879,7 +1275,7 @@ export function mountW1Inference(container, onComplete) {
 
     // ── STEP 10: Quick Check 1 / 2 — SE meaning, H₀ logic & non-zero β₁,₀ t-stat ──
     {
-      badge: t("Step 10 · Quick Check (1 / 2)", "第 10 步 · 过关小测 (1 / 2)"),
+      badge: t("Step 14 · Quick Check (1 / 2)", "第 14 步 · 过关小测 (1 / 2)"),
       badgeTone: "amber",
       title: t("Testing a non-zero H₀ with our SE ruler", "用 SE 尺子检验非 0 零假设"),
       body: t(
@@ -911,8 +1307,8 @@ export function mountW1Inference(container, onComplete) {
               "<strong>满分！</strong> 一般公式 <code>t = (β̂₁ − β₁,₀) / SE</code> 正是用 SE 当尺子，量出样本斜率离 H₀ 指定的数值有多远。"
             ),
             badText: t(
-              "Check Step 5: subtract the hypothesized value β₁,₀ = 2 first, then divide by the SE ruler: (6 − 2) / 1.1547 ≈ 3.46!",
-              "回头看第 5 步：先减去假设值 β₁,₀ = 2，再除以 SE 这把尺子：(6 − 2) / 1.1547 ≈ 3.46！"
+              "Check Step 6: subtract the hypothesized value β₁,₀ = 2 first, then divide by the SE ruler: (6 − 2) / 1.1547 ≈ 3.46!",
+              "回头看第 6 步：先减去假设值 β₁,₀ = 2，再除以 SE 这把尺子：(6 − 2) / 1.1547 ≈ 3.46！"
             ),
             onPass: unlock,
           })
@@ -922,7 +1318,7 @@ export function mountW1Inference(container, onComplete) {
 
     // ── STEP 11: Quick Check 2 / 2 — p-value decision, 95% CI & SE inaccuracy ──
     {
-      badge: t("Step 11 · Quick Check (2 / 2)", "第 11 步 · 过关小测 (2 / 2)"),
+      badge: t("Step 15 · Quick Check (2 / 2)", "第 15 步 · 过关小测 (2 / 2)"),
       badgeTone: "amber",
       title: t("p-value, 95% CI, and what breaks when SE is wrong", "p 值决策、95% CI 与 SE 算错的后果"),
       body: t(
