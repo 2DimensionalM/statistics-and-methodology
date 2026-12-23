@@ -818,3 +818,48 @@ input[type="range"] {
   color: #3B4252;
 }
 .recap-box strong { color: var(--primary); }
+
+/* Scrubbable Progress Bar & Equal-Width Nav Buttons */
+.step-dots {
+  touch-action: none;
+  cursor: pointer;
+  padding: 14px 0;
+  margin: -8px 0 2px;
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.step-dot {
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+.step-dot.scrub-hover {
+  background: var(--indigo);
+  transform: scaleY(1.65);
+}
+.step-dot.locked-seg {
+  opacity: 0.45;
+}
+.scrub-bubble {
+  position: absolute;
+  top: -12px;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+  z-index: 10;
+}
+.btn-row {
+  display: flex;
+  gap: 10px;
+}
+.btn-row .btn {
+  flex: 1 1 0;
+  min-width: 0;
+}

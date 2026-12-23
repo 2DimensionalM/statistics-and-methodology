@@ -1,5 +1,5 @@
 // Stage 4.3: Multiple Imputation (MICE) — Split 1 Concept Per Frame (P/PN/PNE → 3-Phase/Pool Late → Rubin & FMI → Trace Plot → Quiz)
-import { t, el, svgEl, createStepPlayer, createQuizBlock  } from "../engine.js";
+import {t, el, svgEl, createStepPlayer, createQuizBlock, getStepState, setStepState } from "../engine.js";
 
 export function mountW4Mi(container, onComplete) {
   const steps = [
@@ -57,9 +57,10 @@ export function mountW4Mi(container, onComplete) {
       title: t("How Rubin's Rules pool estimates — and when to report FMI", "Rubin's Rules 怎么合？以及什么时候报告 FMI？"),
       body:
         t("How do you combine those m fitted models into one final table? <strong>Rubin's Rules</strong>:<br/>• <strong>Pooled estimate Q̄</strong> = average of the m estimates.<br/>• <strong>Total variance T</strong> = <strong>Ū (average within-imputation variance)</strong> + (1 + 1/m)·<strong>B (between-imputation variance)</strong>. Smaller <strong>B</strong> is better (less extra uncertainty from missingness).<br/>• <strong>FMI (Fraction of Missing Information)</strong> measures the share of variance caused by missing data—always reported <strong>after imputing and fitting the model</strong>!", "15 个模型各自算出了 15 组系数和方差后，怎么把它们合回一张最终结果表？最后一步遵循 <strong>Rubin's Rules</strong>：<br/>• <strong>合并系数 Q̄</strong> = m 个斜率的平均值。<br/>• <strong>总方差 T</strong> = <strong>Ū (组内平均方差)</strong> + (1 + 1/m)·<strong>B (组间方差，即 m 份结果彼此差多少)</strong>。组间方差 <strong>B 越小越好</strong>（说明缺失带来的额外不确定性小）。<br/>• <strong>FMI (缺失信息比例)</strong>：衡量缺失造成的方差占比——考试必记：<strong>总是在处理完缺失数据并拟合模型之后报告 FMI！</strong>"),
-      formula: t("Example (m=2): Q̂=[4,6]→Q̄=5, Ū=1, B=2 → T = 1 + (1+1/2)×2 = 4.0 (smaller B is better)", "例(m=2): Q̂=[4,6]→Q̄=5, Ū=1, B=2 → T = 1 + (1+1/2)×2 = 4.0（B 越小越好）"),
+      formula: "T = Ū + (1 + 1/m) · B  =  1 + (1 + 1/2) × 2  =  4.0",
       mount({ stageHost }) {
         stageHost.innerHTML = `
+          <div class="calc-table-wrap"><table class="calc-table"><thead><tr><th>${t("Dataset", "插补份")}</th><th>Q̂</th><th>U (within)</th></tr></thead><tbody><tr><td>#1</td><td>4.0</td><td>1.0</td></tr><tr><td>#2</td><td>6.0</td><td>1.0</td></tr><tr class="calc-total"><td>${t("Pooled (m=2)", "合并 (m=2)")}</td><td>Q̄ = 5.0</td><td>Ū = 1.0, B = 2.0</td></tr></tbody></table></div>
           <div class="stat-strip cols-2">
             ${t(`<div class="stat-pill good"><span class="k">Between-var B</span><span class="v">Smaller is better</span></div>`, `<div class="stat-pill good"><span class="k">组间方差 B</span><span class="v">越小越好（更稳定）</span></div>`)}
             ${t(`<div class="stat-pill highlight"><span class="k">When to report FMI?</span><span class="v">After MI & model fit</span></div>`, `<div class="stat-pill highlight"><span class="k">何时报告 FMI？</span><span class="v">插补并拟合模型之后</span></div>`)}
@@ -73,13 +74,13 @@ export function mountW4Mi(container, onComplete) {
       title: t("MICE convergence: if chains fail to mix, raise maxit (not m!)", "看懂 MICE 收敛图：不收敛调 maxit，不是调 m！"),
       body:
         t("In <code>mice(data, m = 5, maxit = 20)</code>, <strong>m is the number of imputed datasets</strong> and <strong>maxit is the number of iterations</strong>. Toggle below: <strong>converged</strong> chains mix freely with no trend; drifting or separated chains mean <strong>non-convergence</strong>—fix it by increasing <strong>maxit</strong>!", "<code>mice(data, m = 5, maxit = 20)</code> 里，<strong>m 是插补份数，maxit 是迭代步数</strong>。切换下面对比：<strong>健康收敛</strong>的链条应该无趋势、互相自由交织；如果出现明显上升/下降趋势或各链分离，说明<strong>没收敛</strong>，必须调大 <strong>maxit</strong>！"),
-      mount({ stageHost, extraHost }) {
-        let healthy = true;
+      mount({ stageHost, extraHost, bodyEl }) {
+        let healthy = getStepState("w4_mi_s4_ok", true);
         const svg = svgEl("svg", { class: "svg-stage", viewBox: "0 0 360 155" });
         stageHost.appendChild(svg);
         const toggle = el("div", { className: "toggle-group", style: "margin-top:8px;" });
-        const b1 = el("button", { className: "toggle-btn active", text: t("Converged (mixed well)", "健康收敛（自由交织）") });
-        const b2 = el("button", { className: "toggle-btn", text: t("Not converged (drifting)", "未收敛（趋势/分离）") });
+        const b1 = el("button", { className: "toggle-btn" + (healthy ? " active" : ""), text: t("Converged (mixed well)", "健康收敛（自由交织）") });
+        const b2 = el("button", { className: "toggle-btn" + (!healthy ? " active" : ""), text: t("Not converged (drifting)", "未收敛（趋势/分离）") });
         toggle.appendChild(b1); toggle.appendChild(b2);
         extraHost.appendChild(toggle);
 
@@ -104,9 +105,14 @@ export function mountW4Mi(container, onComplete) {
           const xl = svgEl("text", { x: W / 2, y: H - 6, "text-anchor": "middle", fill: "#5F6660", "font-size": 10.5 });
           xl.textContent = "Iteration (maxit: 1 → 20)";
           svg.appendChild(xl);
+          if (bodyEl) {
+            bodyEl.innerHTML = healthy
+              ? t("<strong>Healthy convergence:</strong> all 3 chains bounce around the same level and mix freely with no drift—your <code>maxit</code> is large enough!", "<strong>健康收敛：</strong>三条链条在同一水平上下波动、自由交织且没有趋势——说明迭代次数 <code>maxit</code> 已经足够！")
+              : t("<strong>Not converged!</strong> The chains are drifting upward and separated—fix this by increasing <strong>maxit</strong> (iterations), NOT <strong>m</strong> (number of datasets)!", "<strong>尚未收敛！</strong>链条仍在持续上升且彼此分离——正确修法是调大迭代步数 <strong>maxit</strong>，而不是调大份数 <strong>m</strong>！");
+          }
         }
-        b1.onclick = () => { healthy = true; b1.classList.add("active"); b2.classList.remove("active"); draw(); };
-        b2.onclick = () => { healthy = false; b2.classList.add("active"); b1.classList.remove("active"); draw(); };
+        b1.onclick = () => { healthy = setStepState("w4_mi_s4_ok", true); b1.classList.add("active"); b2.classList.remove("active"); draw(); };
+        b2.onclick = () => { healthy = setStepState("w4_mi_s4_ok", false); b2.classList.add("active"); b1.classList.remove("active"); draw(); };
         draw();
       },
     },

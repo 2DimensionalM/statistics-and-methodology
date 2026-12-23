@@ -204,51 +204,150 @@ export function createQuizBlock({ options, correctIndex, okText, badText, onPass
   return wrap;
 }
 
+let activeStageId = null;
+let activeStageCompleted = false;
+export function setActiveStageContext(stageId, isCompleted) {
+  activeStageId = stageId || null;
+  activeStageCompleted = !!isCompleted;
+}
+
 export function createStepPlayer({ container, steps, finishLabel, onComplete }) {
-  let idx = pendingInitialStep !== null ? Math.min(pendingInitialStep, steps.length - 1) : 0;
+  const stageId = activeStageId;
+  const stageDone = activeStageCompleted;
+  const posKey = stageId ? ("__pos__" + stageId) : null;
+  const unlockKey = stageId ? ("__unlock__" + stageId) : null;
+
+  let idx = 0;
+  if (pendingInitialStep !== null) {
+    idx = Math.max(0, Math.min(pendingInitialStep, steps.length - 1));
+  } else if (posKey && stepStateStore.has(posKey)) {
+    idx = Math.max(0, Math.min(stepStateStore.get(posKey), steps.length - 1));
+  }
   pendingInitialStep = null;
   activeStepIdx = idx;
+  let maxUnlocked = unlockKey && stepStateStore.has(unlockKey) ? stepStateStore.get(unlockKey) : 0;
   let cleanup = null;
+  let isScrubbing = false;
+
+  function maxReachableIdx() {
+    if (stageDone) return steps.length - 1;
+    for (let k = 0; k < steps.length; k++) {
+      if ((steps[k].requireUnlock || steps[k].locked) && k >= maxUnlocked) return k;
+    }
+    return steps.length - 1;
+  }
 
   const resolvedFinish = finishLabel
     ? (typeof finishLabel === "object" ? t(finishLabel) : finishLabel)
     : t("Finish & return to chapter", "完成本节，返回目录");
 
-  function render() {
+  // Persistent outer frame so scrubbing does not destroy the pointer-captured bar
+  container.innerHTML = "";
+  const player = el("div", { className: "frame-player" });
+  const dotsWrap = el("div", { className: "step-dots" });
+  const bubble = el("div", { className: "scrub-bubble", style: "display:none;" });
+  const dotEls = steps.map(() => el("div", { className: "step-dot" }));
+  dotEls.forEach((d) => dotsWrap.appendChild(d));
+  dotsWrap.appendChild(bubble);
+
+  const bodySlot = el("div");
+  player.appendChild(dotsWrap);
+  player.appendChild(bodySlot);
+  container.appendChild(player);
+
+  function updateDots(hoverIdx = null) {
+    const limit = maxReachableIdx();
+    dotEls.forEach((d, i) => {
+      let cls = "step-dot";
+      if (i < idx) cls += " done";
+      else if (i === idx) cls += " active";
+      if (hoverIdx === i) cls += " scrub-hover";
+      if (i > limit) cls += " locked-seg";
+      d.className = cls;
+    });
+    if (hoverIdx !== null) {
+      bubble.style.display = "block";
+      const pct = ((hoverIdx + 0.5) / steps.length) * 100;
+      bubble.style.left = Math.max(8, Math.min(92, pct)).toFixed(1) + "%";
+      bubble.textContent = (hoverIdx + 1) + " / " + steps.length;
+    } else {
+      bubble.style.display = "none";
+    }
+  }
+
+  function indexFromClientX(clientX) {
+    const rect = dotsWrap.getBoundingClientRect ? dotsWrap.getBoundingClientRect() : { left: 0, width: 320 };
+    const w = rect.width > 0 ? rect.width : 320;
+    const frac = Math.max(0, Math.min(0.9999, (clientX - rect.left) / w));
+    const raw = Math.floor(frac * steps.length);
+    return Math.max(0, Math.min(maxReachableIdx(), raw));
+  }
+
+  function jumpTo(target, showBubble) {
+    const clamped = Math.max(0, Math.min(maxReachableIdx(), target));
+    if (clamped !== idx) {
+      idx = clamped;
+      renderStep();
+    }
+    updateDots(showBubble ? clamped : null);
+  }
+
+  dotsWrap.addEventListener("pointerdown", (e) => {
+    isScrubbing = true;
+    if (dotsWrap.setPointerCapture && e && e.pointerId !== undefined) {
+      try { dotsWrap.setPointerCapture(e.pointerId); } catch {}
+    }
+    const target = indexFromClientX(e ? e.clientX : 0);
+    jumpTo(target, true);
+  });
+  dotsWrap.addEventListener("pointermove", (e) => {
+    if (!isScrubbing) return;
+    const target = indexFromClientX(e ? e.clientX : 0);
+    jumpTo(target, true);
+  });
+  function endScrub(e) {
+    if (!isScrubbing) return;
+    isScrubbing = false;
+    if (dotsWrap.releasePointerCapture && e && e.pointerId !== undefined) {
+      try { dotsWrap.releasePointerCapture(e.pointerId); } catch {}
+    }
+    updateDots(null);
+  }
+  dotsWrap.addEventListener("pointerup", endScrub);
+  dotsWrap.addEventListener("pointercancel", endScrub);
+
+  function renderStep() {
     if (typeof cleanup === "function") {
       cleanup();
       cleanup = null;
     }
     activeStepIdx = idx;
-    container.innerHTML = "";
+    if (posKey) stepStateStore.set(posKey, idx);
+    bodySlot.innerHTML = "";
     const step = steps[idx];
-    const player = el("div", { className: "frame-player" });
-
-    const dots = el("div", { className: "step-dots" }, steps.map((_, i) => {
-      const cls = i < idx ? "step-dot done" : i === idx ? "step-dot active" : "step-dot";
-      return el("div", { className: cls });
-    }));
-    player.appendChild(dots);
 
     const canvasCard = el("div", { className: "canvas-card" });
     const badgeTxt = step.badge ? (typeof step.badge === "object" ? t(step.badge) : step.badge) : t("Visual Intuition", "直觉演示");
     const head = el("div", { className: "canvas-header" }, [
-      el("span", { className: `canvas-badge ${step.badgeTone || ""}`, text: badgeTxt }),
-      el("span", { className: "step-counter", text: `${idx + 1} / ${steps.length}` }),
+      el("span", { className: "canvas-badge " + (step.badgeTone || ""), text: badgeTxt }),
+      el("span", { className: "step-counter", text: (idx + 1) + " / " + steps.length }),
     ]);
     canvasCard.appendChild(head);
     const stageHost = el("div", { className: "stage-host" });
     canvasCard.appendChild(stageHost);
-    player.appendChild(canvasCard);
+    bodySlot.appendChild(canvasCard);
 
     const narCard = el("div", { className: "narrative-card" });
     if (step.title) narCard.appendChild(el("h2", { className: "narrative-title", text: typeof step.title === "object" ? t(step.title) : step.title }));
     let bodyEl = null;
-    if (step.body) { bodyEl = el("p", { className: "narrative-body", html: typeof step.body === "object" ? t(step.body) : step.body }); narCard.appendChild(bodyEl); }
+    if (step.body) {
+      bodyEl = el("p", { className: "narrative-body", html: typeof step.body === "object" ? t(step.body) : step.body });
+      narCard.appendChild(bodyEl);
+    }
     if (step.formula) narCard.appendChild(el("div", { className: "formula-box", html: typeof step.formula === "object" ? t(step.formula) : step.formula }));
     const extraHost = el("div");
     narCard.appendChild(extraHost);
-    player.appendChild(narCard);
+    bodySlot.appendChild(narCard);
 
     const btnPrev = el("button", {
       className: "btn btn-secondary",
@@ -257,7 +356,8 @@ export function createStepPlayer({ container, steps, finishLabel, onComplete }) 
       onClick: () => {
         if (idx > 0) {
           idx--;
-          render();
+          renderStep();
+          updateDots(null);
           if (typeof window !== "undefined" && window.scrollTo) window.scrollTo({ top: 0, behavior: "smooth" });
         }
       },
@@ -274,26 +374,33 @@ export function createStepPlayer({ container, steps, finishLabel, onComplete }) 
           if (onComplete) onComplete();
         } else {
           idx++;
-          render();
+          renderStep();
+          updateDots(null);
           if (typeof window !== "undefined" && window.scrollTo) window.scrollTo({ top: 0, behavior: "smooth" });
         }
       },
     });
-    if (step.requireUnlock) btnNext.disabled = true;
+    const needsLock = (step.requireUnlock || step.locked) && !stageDone && idx >= maxUnlocked;
+    if (needsLock) btnNext.disabled = true;
 
     const unlock = () => {
       btnNext.disabled = false;
+      if (idx + 1 > maxUnlocked) {
+        maxUnlocked = idx + 1;
+        if (unlockKey) stepStateStore.set(unlockKey, maxUnlocked);
+      }
+      updateDots(isScrubbing ? idx : null);
     };
 
-    player.appendChild(el("div", { className: "btn-row" }, [btnPrev, btnNext]));
-    container.appendChild(player);
+    bodySlot.appendChild(el("div", { className: "btn-row" }, [btnPrev, btnNext]));
+    updateDots(isScrubbing ? idx : null);
 
     if (typeof step.mount === "function") {
       cleanup = step.mount({ stageHost, extraHost, bodyEl, unlock });
     }
   }
 
-  render();
+  renderStep();
   return () => {
     if (typeof cleanup === "function") cleanup();
   };

@@ -1,5 +1,5 @@
 // Stage 3.1: MLR Partial Slopes, Centered MLR Intercept & Dummy Direction Trap (1 concept per frame)
-import { t, el, svgEl, makePlot, createStepPlayer, createQuizBlock  } from "../engine.js";
+import {t, el, svgEl, makePlot, createStepPlayer, createQuizBlock, getStepState, setStepState } from "../engine.js";
 
 const YOUNG = [{ x: 20, y: 111 }, { x: 22, y: 113 }, { x: 24, y: 114 }, { x: 26, y: 116 }];
 const OLD = [{ x: 25, y: 145 }, { x: 27, y: 147 }, { x: 29, y: 148 }, { x: 31, y: 150 }];
@@ -12,16 +12,17 @@ export function mountW3Partial(container, onComplete) {
       body:
         t("Chapter 1 used a single predictor. In reality, blood pressure (BP) depends on both <strong>BMI (X₁)</strong> and <strong>Age (X₂)</strong>. Toggle below to see why the slope <strong>without controlling for Age (marginal slope)</strong> differs so much from the slope <strong>controlling for Age (partial slope)</strong>!", "第 1 章用一条直线预测 Y。现实中血压 (BP) 同时受 <strong>BMI (X₁)</strong> 和 <strong>年龄 (X₂)</strong> 影响。切换下面按钮，亲眼看看<strong>不控制年龄（边际斜率）</strong>和<strong>控制年龄后（偏斜率 Partial Slope）</strong>为什么差别这么大！"),
       formula: "ŷ = β̂₀ + β̂₁·BMI + β̂₂·Age",
-      mount({ stageHost, extraHost }) {
-        let controlled = false;
+      mount({ stageHost, extraHost, bodyEl }) {
+        let controlled = getStepState("w3_part_s1_ctrl", false);
         const svg = svgEl("svg", { class: "svg-stage" });
         stageHost.appendChild(svg);
 
         const toggle = el("div", { className: "toggle-group", style: "margin-top:8px;" });
-        const b1 = el("button", { className: "toggle-btn active", text: t("BMI only (ignore Age)", "只放 BMI（不控年龄）") });
-        const b2 = el("button", { className: "toggle-btn", text: t("BMI + Age (partial effect)", "同时放 BMI + 年龄（偏效应）") });
+        const b1 = el("button", { className: "toggle-btn" + (!controlled ? " active" : ""), text: t("BMI only (ignore Age)", "只放 BMI（不控年龄）") });
+        const b2 = el("button", { className: "toggle-btn" + (controlled ? " active" : ""), text: t("BMI + Age (partial effect)", "同时放 BMI + 年龄（偏效应）") });
         toggle.appendChild(b1); toggle.appendChild(b2);
         const strip = el("div", { className: "stat-strip cols-2" });
+        extraHost.appendChild(el("div", { className: "recap-box", html: t("<strong>Quick recap from Ch. 1:</strong> In simple regression (one X), β̂₁ is the average change in Y for +1 in X—without holding anything else fixed.", "<strong>第 1 章速记回顾：</strong>在一元回归里，β̂₁ 表示 X 每加 1 时 Y 的平均变化——当时还没有控制其他变量。") }));
         extraHost.appendChild(toggle);
         extraHost.appendChild(strip);
 
@@ -39,12 +40,17 @@ export function mountW3Partial(container, onComplete) {
           YOUNG.forEach((p) => layer.appendChild(svgEl("circle", { cx: sx(p.x), cy: sy(p.y), r: 5, fill: controlled ? "#3B5BDB" : "#1F2421" })));
           OLD.forEach((p) => layer.appendChild(svgEl("circle", { cx: sx(p.x), cy: sy(p.y), r: 5, fill: controlled ? "#0CA678" : "#1F2421" })));
 
+          if (bodyEl) {
+            bodyEl.innerHTML = controlled
+              ? t("Now we <strong>hold Age constant</strong> (comparing people inside the same age group): the <strong>partial slope</strong> of BMI drops to <strong>+0.80</strong>—that is BMI’s true net effect on blood pressure!", "现在我们<strong>控制年龄不变</strong>（只在同龄人内部比较）：BMI 的<strong>偏回归斜率</strong>降为 <strong>+0.80</strong>——这才是剥离年龄混淆后的净效应！")
+              : t("Without controlling for Age, older people tend to have both higher BMI and higher blood pressure, inflating the raw slope to <strong>+4.08</strong>. Toggle to <strong>Hold Age Constant</strong> to isolate BMI’s partial slope!", "如果不控制年龄，年长者往往 BMI 更高、血压也更高，把原始斜率虚高到了 <strong>+4.08</strong>。切换到<strong>「控制年龄不变」</strong>，剥离出 BMI 真正的偏斜率！");
+          }
           strip.innerHTML = "";
           strip.appendChild(el("div", { className: `stat-pill ${controlled ? "good" : "warn"}` }, [el("span", { className: "k", text: t("BMI slope b₁", "BMI 斜率 b₁") }), el("span", { className: "v", text: controlled ? t("+0.80 (partial)", "+0.80 (偏斜率)") : t("+4.08 (mixed with Age)", "+4.08 (混了年龄)") })]));
           strip.appendChild(el("div", { className: "stat-pill highlight" }, [el("span", { className: "k", text: t("Meaning", "几何含义") }), el("span", { className: "v", text: controlled ? t("Within same age", "同龄内比较") : t("Groups mixed together", "两群混在一起") })]));
         }
-        b1.onclick = () => { controlled = false; b1.classList.add("active"); b2.classList.remove("active"); draw(); };
-        b2.onclick = () => { controlled = true; b2.classList.add("active"); b1.classList.remove("active"); draw(); };
+        b1.onclick = () => { controlled = setStepState("w3_part_s1_ctrl", false); b1.classList.add("active"); b2.classList.remove("active"); draw(); };
+        b2.onclick = () => { controlled = setStepState("w3_part_s1_ctrl", true); b2.classList.add("active"); b1.classList.remove("active"); draw(); };
         draw();
       },
     },

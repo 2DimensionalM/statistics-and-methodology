@@ -1,5 +1,5 @@
 // Stage 1.2: OLS Estimation, Centering (Cars93), Variance Decomposition, R², MSE & RSE
-import { t, el, svgEl, makePlot, computeOLS, ssResForLine, createStepPlayer, createQuizBlock  } from "../engine.js";
+import {t, el, svgEl, makePlot, computeOLS, ssResForLine, createStepPlayer, createQuizBlock, getStepState, setStepState } from "../engine.js";
 
 // Consistent 5-student worked example from 1.1:
 // X = 1..5 (X̄ = 3), Y = 48, 48, 58, 68, 68 (Ȳ = 58)
@@ -29,8 +29,8 @@ export function mountW1Estimation(container, onComplete) {
       title: t("To find the line that misses least, first measure total error", "想找「错得最少」的线，先把所有残差合起来量"),
       body:
         t("In the last section, we saw each point has a residual eᵢ. Now we want the line that <strong>misses the least overall</strong>—so how do we combine all 5 residuals into one total error? The most natural idea is to add them up (<span class='term-pill'>Σeᵢ</span>). Try the toggle below: positive residuals above the line and negative residuals below cancel out to <strong>0</strong>—even for a terrible flat line! To stop them from canceling, we <strong>square</strong> every residual first and then sum them: <span class='term-pill coral'>SS_res = Σ(yᵢ − ŷᵢ)²</span>.", "上一节我们看到，每个点离直线都有一段残差 eᵢ。现在我们要从无数条直线里挑出<strong>「错得最少」</strong>的那一条——那怎么把 5 位同学的残差合起来，量出「总共错了多少」？最自然的想法是直接把残差相加 <span class='term-pill'>Σeᵢ</span>。但点下面按钮看看：线上方的<strong>正残差</strong>和线下方的<strong>负残差</strong>会互相抵消，哪怕是一条很烂的水平均值线，直接加起来也等于 <strong>0</strong>！所以统计上把每个残差先<strong>平方</strong>再相加：<span class='term-pill coral'>SS_res = Σ(yᵢ − ŷᵢ)²</span>。"),
-      mount({ stageHost, extraHost }) {
-        let mode = "flat"; // flat vs ols
+      mount({ stageHost, extraHost, bodyEl }) {
+        let mode = getStepState("w1_est_s1_mode", "flat");
         const svg = svgEl("svg", { class: "svg-stage" });
         const { sx, sy, layer } = makePlot(svg, {
           xDomain: [0, 6],
@@ -42,11 +42,13 @@ export function mountW1Estimation(container, onComplete) {
 
         const strip = el("div", { className: "stat-strip cols-2" });
         const toggle = el("div", { className: "toggle-group", style: "margin-top:10px;" });
-        const btnFlat = el("button", { className: "toggle-btn active", text: t("Bad line (flat mean Ȳ=58)", "烂直线（水平均值线 Ȳ=58）") });
-        const btnOls = el("button", { className: "toggle-btn", text: t("Best-fit line (ŷ=40+6X)", "最佳拟合线 (ŷ=40+6X)") });
+        const btnFlat = el("button", { className: "toggle-btn" + (mode === "flat" ? " active" : ""), text: t("Bad line (flat mean Ȳ=58)", "烂直线（水平均值线 Ȳ=58）") });
+        const btnOls = el("button", { className: "toggle-btn" + (mode === "ols" ? " active" : ""), text: t("Best-fit line (ŷ=40+6X)", "最佳拟合线 (ŷ=40+6X)") });
         toggle.appendChild(btnFlat);
         toggle.appendChild(btnOls);
+        const tblWrap = el("div", { className: "calc-table-wrap" });
         extraHost.appendChild(toggle);
+        extraHost.appendChild(tblWrap);
         extraHost.appendChild(strip);
 
         function draw() {
@@ -57,25 +59,33 @@ export function mountW1Estimation(container, onComplete) {
             x1: sx(0), y1: sy(b0), x2: sx(6), y2: sy(b0 + b1 * 6),
             stroke: mode === "flat" ? "#E8590C" : "#3B5BDB", "stroke-width": 2.4,
           }));
-          let sumE = 0, ss = 0;
-          PTS.forEach((p) => {
+          let sumE = 0, ss = 0, rowsHtml = "";
+          PTS.forEach((p, i) => {
             const yhat = b0 + b1 * p.x;
             const e = p.y - yhat;
             sumE += e;
             ss += e * e;
+            const eStr = (e > 0 ? "+" : e < 0 ? "−" : "") + Math.abs(e).toFixed(0);
+            rowsHtml += "<tr><td>#" + (i + 1) + "</td><td>" + p.y + "</td><td>" + yhat.toFixed(0) + "</td><td>" + eStr + "</td><td>" + (e * e).toFixed(0) + "</td></tr>";
             layer.appendChild(svgEl("line", {
               x1: sx(p.x), y1: sy(p.y), x2: sx(p.x), y2: sy(yhat),
               stroke: e >= 0 ? "#0CA678" : "#E03131", "stroke-width": 2.6,
             }));
             layer.appendChild(svgEl("circle", { cx: sx(p.x), cy: sy(p.y), r: 5, fill: "#1F2421" }));
           });
+          tblWrap.innerHTML = "<table class='calc-table'><thead><tr><th>" + t("Student", "学生") + "</th><th>yᵢ</th><th>ŷᵢ</th><th>eᵢ</th><th>eᵢ²</th></tr></thead><tbody>" + rowsHtml + "<tr class='calc-total'><td colspan='3'>" + t("Total", "合计") + "</td><td>0</td><td>" + ss.toFixed(0) + "</td></tr></tbody></table>";
+          if (bodyEl) {
+            bodyEl.innerHTML = mode === "flat"
+              ? t("Try adding all 5 residuals directly (<span class='term-pill'>Σeᵢ</span>): even for this <strong>terrible flat line (Ȳ = 58)</strong>, positive and negative misses cancel to <strong>0</strong>! Squaring first gives <span class='term-pill coral'>Σeᵢ² = 400</span>—clearly exposing how bad this line is.", "试着把 5 位同学的残差直接相加 <span class='term-pill'>Σeᵢ</span>：哪怕是这条<strong>很烂的水平均值线 (Ȳ = 58)</strong>，正负残差也会互相抵消成 <strong>0</strong>！先平方再加得到 <span class='term-pill coral'>Σeᵢ² = 400</span>，一下子就暴露了它有多差。")
+              : t("Now look at the <strong>best-fit OLS line (ŷ = 40 + 6X)</strong>: Σeᵢ is still <strong>0</strong> (so plain sums can’t separate good lines from bad!), while squaring first drops <span class='term-pill coral'>Σeᵢ²</span> from 400 all the way down to <strong>40</strong>!", "再看这条<strong>最佳拟合线 (ŷ = 40 + 6X)</strong>：直接相加 Σeᵢ 依然是 <strong>0</strong>（根本分不出好坏！），但先平方再加后，<span class='term-pill coral'>Σeᵢ²</span> 从 400 骤降到了 <strong>40</strong>！");
+          }
           strip.innerHTML = "";
           strip.appendChild(el("div", { className: "stat-pill" }, [el("span", { className: "k", text: t("Sum of residuals Σeᵢ", "残差直接相加 Σeᵢ") }), el("span", { className: "v", text: Math.abs(sumE) < 1e-9 ? "0" : sumE.toFixed(1) })]));
           strip.appendChild(el("div", { className: `stat-pill ${mode === "ols" ? "good" : "warn"}` }, [el("span", { className: "k", text: t("Sum of squared residuals Σeᵢ²", "残差平方和 Σeᵢ²") }), el("span", { className: "v", text: ss.toFixed(0) })]));
         }
 
-        btnFlat.onclick = () => { mode = "flat"; btnFlat.classList.add("active"); btnOls.classList.remove("active"); draw(); };
-        btnOls.onclick = () => { mode = "ols"; btnOls.classList.add("active"); btnFlat.classList.remove("active"); draw(); };
+        btnFlat.onclick = () => { mode = setStepState("w1_est_s1_mode", "flat"); btnFlat.classList.add("active"); btnOls.classList.remove("active"); draw(); };
+        btnOls.onclick = () => { mode = setStepState("w1_est_s1_mode", "ols"); btnOls.classList.add("active"); btnFlat.classList.remove("active"); draw(); };
         draw();
       },
     },
@@ -187,13 +197,13 @@ export function mountW1Estimation(container, onComplete) {
       body:
         t("OLS gives us the best line, but remember our Cars93 problem from 1.1? Horsepower = 0 is meaningless. Subtracting the mean from every X (<span class='term-pill teal'>X_c = X − X̄</span>) shifts the vertical axis to the average! (For our 5 students, X̄ = 3, so the centered intercept is the mean score 58.) Toggle the Cars93 R sample below: <strong>the intercept becomes meaningful (predicted price at average HP), while the slope stays identical!</strong>", "OLS 帮我们算出了最佳直线，但还记得上一节 Cars93 的烦恼吗？马力 = 0 没意义。只要把每个 X 减去均值 <span class='term-pill teal'>X_c = X − X̄</span>，坐标纵轴就平移到了平均位置！（在 5 位同学里 X̄ = 3，中心化后的截距就是平均分 58。）下面用 R 的 Cars93 样本点按钮切换，注意看：<strong>截距变得有意义（平均马力车的预测价），而斜率纹丝不动！</strong>"),
       mount({ stageHost, extraHost }) {
-        let centered = false;
+        let centered = getStepState("w1_est_s3_cen", false);
         const svg = svgEl("svg", { class: "svg-stage" });
         stageHost.appendChild(svg);
 
         const toggle = el("div", { className: "toggle-group", style: "margin-top:8px;" });
-        const bRaw = el("button", { className: "toggle-btn active", text: t("Raw Horsepower", "原始 Horsepower") });
-        const bCen = el("button", { className: "toggle-btn", text: t("Centered X − X̄", "中心化 X − X̄") });
+        const bRaw = el("button", { className: "toggle-btn" + (!centered ? " active" : ""), text: t("Raw Horsepower", "原始 Horsepower") });
+        const bCen = el("button", { className: "toggle-btn" + (centered ? " active" : ""), text: t("Centered X − X̄", "中心化 X − X̄") });
         toggle.appendChild(bRaw);
         toggle.appendChild(bCen);
         const strip = el("div", { className: "stat-strip" });
@@ -238,8 +248,8 @@ export function mountW1Estimation(container, onComplete) {
           ]));
         }
 
-        bRaw.onclick = () => { centered = false; bRaw.classList.add("active"); bCen.classList.remove("active"); draw(); };
-        bCen.onclick = () => { centered = true; bCen.classList.add("active"); bRaw.classList.remove("active"); draw(); };
+        bRaw.onclick = () => { centered = setStepState("w1_est_s3_cen", false); bRaw.classList.add("active"); bCen.classList.remove("active"); draw(); };
+        bCen.onclick = () => { centered = setStepState("w1_est_s3_cen", true); bCen.classList.add("active"); bRaw.classList.remove("active"); draw(); };
         draw();
       },
     },
@@ -414,7 +424,7 @@ export function mountW1Estimation(container, onComplete) {
         t("<span class='r2-lead'>The line explained 360 out of 400</span>, so it is natural to express that as a percentage: <strong>the share of total variation explained by the line</strong>. That ratio is <span class='term-pill'>R² = SS_reg / SS_tot = 1 − SS_res / SS_tot</span>. <span class='r2-live'>For our 5 students, <strong>R² = 360 / 400 = 0.90 (90%)</strong>.</span> Toggle below to compare tight vs noisy data.", "<span class='r2-lead'>总波动 400 里被直线解释掉了 360</span>，很自然就想换算成一个比例：<strong>「解释掉的占总波动的百分之多少」</strong>。这就是决定系数 <span class='term-pill'>R² = SS_reg / SS_tot = 1 − SS_res / SS_tot</span>。<span class='r2-live'>在我们 5 位同学里，<strong>R² = 360 / 400 = 0.90（90%）</strong>。</span>点下面按钮对比紧贴与松散的散点，感受高低 R² 的差别。"),
       formula: "R² = SS_reg / SS_tot = 360 / 400 = 0.90 (90%)",
       mount({ stageHost, extraHost }) {
-        let noisy = false;
+        let noisy = getStepState("w1_est_s6_noisy", false);
         const cleanPts = PTS;
         const noisyPts = [
           { x: 1, y: 56 }, { x: 2, y: 40 }, { x: 3, y: 66 }, { x: 4, y: 52 }, { x: 5, y: 76 },
@@ -424,8 +434,8 @@ export function mountW1Estimation(container, onComplete) {
         stageHost.appendChild(svg);
 
         const toggle = el("div", { className: "toggle-group", style: "margin-top:8px;" });
-        const bHi = el("button", { className: "toggle-btn active", text: t("Our 5 students (R² = 90%)", "我们的 5 位同学（R² = 90%）") });
-        const bLo = el("button", { className: "toggle-btn", text: t("Noisy scatter (low R²)", "噪声很大（低 R²）") });
+        const bHi = el("button", { className: "toggle-btn" + (!noisy ? " active" : ""), text: t("Our 5 students (R² = 90%)", "我们的 5 位同学（R² = 90%）") });
+        const bLo = el("button", { className: "toggle-btn" + (noisy ? " active" : ""), text: t("Noisy scatter (low R²)", "噪声很大（低 R²）") });
         toggle.appendChild(bHi);
         toggle.appendChild(bLo);
         const strip = el("div", { className: "stat-strip" });
@@ -479,8 +489,8 @@ export function mountW1Estimation(container, onComplete) {
           strip.appendChild(el("div", { className: "stat-pill highlight" }, [el("span", { className: "k", text: t("R² (explained)", "R² (解释比例)") }), el("span", { className: "v", text: (o.r2 * 100).toFixed(1) + "%" })]));
         }
 
-        bHi.onclick = () => { noisy = false; bHi.classList.add("active"); bLo.classList.remove("active"); draw(); };
-        bLo.onclick = () => { noisy = true; bLo.classList.add("active"); bHi.classList.remove("active"); draw(); };
+        bHi.onclick = () => { noisy = setStepState("w1_est_s6_noisy", false); bHi.classList.add("active"); bLo.classList.remove("active"); draw(); };
+        bLo.onclick = () => { noisy = setStepState("w1_est_s6_noisy", true); bLo.classList.add("active"); bHi.classList.remove("active"); draw(); };
         draw();
       },
     },
@@ -526,14 +536,14 @@ export function mountW1Estimation(container, onComplete) {
       body:
         t("Remember where the line came from: OLS picked it <strong>specifically to make these 5 residuals as small as possible</strong>. Judging a line on the same data it was tailored to is a bit like grading your own homework—the score comes out too kind. A new student will usually miss the line by more. To see this clearly, take it to the extreme and switch to <strong>“2 points”</strong> below: a straight line can always pass exactly through any two points, so every residual is 0 and √MSE = 0. Does that mean the line predicts perfectly? Obviously not—it just had no chance to be wrong. <strong>So the fewer points we have, the more √MSE pretends to be accurate.</strong>", "回想一下这条线是怎么来的：OLS 就是<strong>专门挑了一条让这 5 个残差尽量小的线</strong>。用“为这批数据量身定做的线”回头在同一批数据上算误差，就像自己给自己的作业打分——分数会偏高。将来来一个新同学，误差通常比这更大。把情况推到最极端就看清楚了，点下面切到<strong>「2 个点」</strong>：一条直线永远能正好穿过任意两个点，残差全是 0，√MSE = 0。难道这条线就能完美预测吗？显然不能——它只是根本没有机会出错。<strong>所以，点越少，√MSE 越会“假装”很准。</strong>"),
       mount({ stageHost, extraHost }) {
-        let mode = 2;
+        let mode = getStepState("w1_est_s8_mode", 2);
         const svg = svgEl("svg", { class: "svg-stage" });
         stageHost.appendChild(svg);
         const toggle = el("div", { className: "toggle-group", style: "margin-top:8px;" });
         const btns = {};
         [[2, t("2 points", "2 个点")], [3, t("3 points", "3 个点")], [5, t("5 students", "5 位同学")]].forEach(([k, label]) => {
           const b = el("button", { className: "toggle-btn" + (k === mode ? " active" : ""), text: label });
-          b.onclick = () => { mode = k; Object.values(btns).forEach((x) => x.classList.remove("active")); b.classList.add("active"); draw(); };
+          b.onclick = () => { mode = setStepState("w1_est_s8_mode", k); Object.values(btns).forEach((x) => x.classList.remove("active")); b.classList.add("active"); draw(); };
           btns[k] = b;
           toggle.appendChild(b);
         });

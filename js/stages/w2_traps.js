@@ -1,5 +1,5 @@
 // Stage 2.3: Ad-hoc Missing Data Traps (Mean Imputation Destruction Animation + Unbiasedness + Type I Error)
-import { t, el, svgEl, makePlot, computeOLS, createStepPlayer, createQuizBlock  } from "../engine.js";
+import {t, el, svgEl, makePlot, computeOLS, createStepPlayer, createQuizBlock, getStepState, setStepState } from "../engine.js";
 
 const TRUE_PTS = [
   { x: 1, y: 20, miss: false }, { x: 1.5, y: 24, miss: false }, { x: 2, y: 27, miss: false },
@@ -20,19 +20,24 @@ export function mountW2Traps(container, onComplete) {
       title: t("Never blindly fill NAs with Mean Imputation!", "千万别随手用「均值填补 (Mean Imputation)」！"),
       body:
         t("Toggle below to see what happens when 6 missing values are stuffed with the observed mean Ȳ_obs = (20+24+27+31+36+39+44+49)/8 = 33.75: <strong>variance collapses and the regression slope flattens out</strong>!", "点击切换按钮，亲眼看 6 个缺失点被硬塞进「8 个已观测点的均值 Ȳ_obs = (20+24+27+31+36+39+44+49)/8 = 33.75」后的灾难：<strong>方差被压扁、回归斜率被生生掰平</strong>！"),
-      mount({ stageHost, extraHost }) {
-        let mode = "true";
+      mount({ stageHost, extraHost, bodyEl }) {
+        let mode = getStepState("w2_traps_s1_mode", "true");
         const svg = svgEl("svg", { class: "svg-stage" });
         stageHost.appendChild(svg);
 
         const strip = el("div", { className: "stat-strip" });
         const toggle = el("div", { className: "toggle-group", style: "margin-top:8px;" });
-        const bT = el("button", { className: "toggle-btn active", text: t("True complete data", "真实完整数据") });
-        const bM = el("button", { className: "toggle-btn", text: t("Mean Imputation (broken)", "Mean Imputation (翻车)") });
+        const bT = el("button", { className: "toggle-btn" + (mode === "true" ? " active" : ""), text: t("True complete data", "真实完整数据") });
+        const bM = el("button", { className: "toggle-btn" + (mode === "mean" ? " active" : ""), text: t("Mean Imputation (broken)", "Mean Imputation (翻车)") });
         toggle.appendChild(bT);
         toggle.appendChild(bM);
-        extraHost.appendChild(strip);
+        const obsTbl = el("div", { className: "calc-table-wrap" });
+        let rHtml = "";
+        OBS.forEach((p, i) => { rHtml += "<tr><td>#" + (i + 1) + "</td><td>" + p.x + "</td><td>" + p.y + "</td></tr>"; });
+        obsTbl.innerHTML = "<table class='calc-table'><thead><tr><th>" + t("Observed", "已观测") + "</th><th>X</th><th>Y</th></tr></thead><tbody>" + rHtml + "<tr class='calc-total'><td colspan='2'>" + t("Mean Ȳ_obs = 270 / 8", "均值 Ȳ_obs = 270 / 8") + "</td><td>33.75</td></tr></tbody></table>";
         extraHost.appendChild(toggle);
+        extraHost.appendChild(strip);
+        extraHost.appendChild(obsTbl);
 
         function draw() {
           const pts = mode === "true" ? TRUE_PTS : MEAN_IMP_PTS;
@@ -48,13 +53,18 @@ export function mountW2Traps(container, onComplete) {
           });
 
           const varY = pts.reduce((s, p) => s + Math.pow(p.y - ols.meanY, 2), 0) / (pts.length - 1);
+          if (bodyEl) {
+            bodyEl.innerHTML = mode === "true"
+              ? t("Here is the <strong>true complete data</strong> (slope ≈ " + ols.b1.toFixed(2) + ", variance ≈ " + varY.toFixed(0) + "). The table below shows the 8 observed rows whose mean is <strong>Ȳ_obs = 33.75</strong>. Toggle to Mean Imputation to watch what happens when the 6 missing points are stuffed with 33.75!", "当前显示的是<strong>真实完整数据</strong>（斜率 ≈ " + ols.b1.toFixed(2) + "，方差 ≈ " + varY.toFixed(0) + "）。下表汇总了 8 个已观测点的均值 <strong>Ȳ_obs = 33.75</strong>。切到“均值填补”，看把 6 个缺失点硬塞成 33.75 后的灾难！")
+              : t("<strong>Disaster under Mean Imputation!</strong> Stuffing all 6 missing points with Ȳ_obs = 33.75 collapses Y’s variance to <strong>" + varY.toFixed(0) + "</strong> and flattens the estimated slope all the way down to <strong>" + ols.b1.toFixed(2) + "</strong>!", "<strong>均值填补翻车现场！</strong>把 6 个缺失点全部硬塞成 Ȳ_obs = 33.75 后，Y 的方差骤降到 <strong>" + varY.toFixed(0) + "</strong>，估计斜率被生生掰平到 <strong>" + ols.b1.toFixed(2) + "</strong>！");
+          }
           strip.innerHTML = "";
           strip.appendChild(el("div", { className: `stat-pill ${mode === "true" ? "good" : "warn"}` }, [el("span", { className: "k", text: t("Estimated slope β̂₁", "估计斜率 β̂₁") }), el("span", { className: "v", text: ols.b1.toFixed(2) })]));
           strip.appendChild(el("div", { className: `stat-pill ${mode === "true" ? "" : "warn"}` }, [el("span", { className: "k", text: t("Variance of Y", "Y 的方差") }), el("span", { className: "v", text: varY.toFixed(0) })]));
           strip.appendChild(el("div", { className: "stat-pill" }, [el("span", { className: "k", text: t("Verdict", "结论") }), el("span", { className: "v", text: mode === "true" ? t("Unbiased", "真实无偏") : t("Severely distorted!", "严重扭曲！") })]));
         }
-        bT.onclick = () => { mode = "true"; bT.classList.add("active"); bM.classList.remove("active"); draw(); };
-        bM.onclick = () => { mode = "mean"; bM.classList.add("active"); bT.classList.remove("active"); draw(); };
+        bT.onclick = () => { mode = setStepState("w2_traps_s1_mode", "true"); bT.classList.add("active"); bM.classList.remove("active"); draw(); };
+        bM.onclick = () => { mode = setStepState("w2_traps_s1_mode", "mean"); bM.classList.add("active"); bT.classList.remove("active"); draw(); };
         draw();
       },
     },
