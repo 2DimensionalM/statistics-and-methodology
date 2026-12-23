@@ -1,4 +1,59 @@
-// Core helpers, math engine, and "一步一帧" step player
+// Core helpers, i18n (EN/ZH, default EN), math engine, and step player
+
+const LANG_KEY = "stat_studio_lang";
+let currentLang = (() => {
+  try {
+    const saved = localStorage.getItem(LANG_KEY);
+    return saved === "zh" ? "zh" : "en";
+  } catch {
+    return "en";
+  }
+})();
+const langListeners = new Set();
+
+export function getLang() {
+  return currentLang;
+}
+export function isZh() {
+  return currentLang === "zh";
+}
+export function isEn() {
+  return currentLang === "en";
+}
+export function setLang(lang) {
+  const next = lang === "zh" ? "zh" : "en";
+  if (next === currentLang) return;
+  currentLang = next;
+  try { localStorage.setItem(LANG_KEY, next); } catch {}
+  try {
+    if (typeof document !== "undefined" && document.documentElement) {
+      document.documentElement.lang = next === "zh" ? "zh-CN" : "en";
+    }
+  } catch {}
+  langListeners.forEach((fn) => {
+    try { fn(next); } catch {}
+  });
+}
+export function onLangChange(fn) {
+  langListeners.add(fn);
+  return () => langListeners.delete(fn);
+}
+export function t(enOrObj, zh) {
+  if (enOrObj && typeof enOrObj === "object") {
+    return currentLang === "zh" ? (enOrObj.zh ?? enOrObj.en ?? "") : (enOrObj.en ?? enOrObj.zh ?? "");
+  }
+  return currentLang === "zh" ? (zh ?? enOrObj ?? "") : (enOrObj ?? zh ?? "");
+}
+
+// Track active step index so toggling language keeps the user on the same frame
+let activeStepIdx = 0;
+let pendingInitialStep = null;
+export function getActiveStepIdx() {
+  return activeStepIdx;
+}
+export function setPendingStepIdx(n) {
+  pendingInitialStep = typeof n === "number" && n >= 0 ? n : null;
+}
 
 export function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
@@ -72,7 +127,6 @@ export function makePlot(svg, { width = 360, height = 225, pad = { l: 42, r: 16,
   const sx = (x) => pad.l + ((x - xDomain[0]) / (xDomain[1] - xDomain[0])) * (width - pad.l - pad.r);
   const sy = (y) => height - pad.b - ((y - yDomain[0]) / (yDomain[1] - yDomain[0])) * (height - pad.t - pad.b);
 
-  // subtle grid
   const gGrid = svgEl("g", { class: "grid" });
   const xTicks = 5;
   for (let i = 0; i <= xTicks; i++) {
@@ -92,7 +146,6 @@ export function makePlot(svg, { width = 360, height = 225, pad = { l: 42, r: 16,
     lbl.textContent = Number.isInteger(yv) ? String(yv) : yv.toFixed(0);
     gGrid.appendChild(lbl);
   }
-  // axes
   gGrid.appendChild(svgEl("line", { x1: pad.l, y1: height - pad.b, x2: width - pad.r, y2: height - pad.b, stroke: "#BDB9AE", "stroke-width": 1.3 }));
   gGrid.appendChild(svgEl("line", { x1: pad.l, y1: pad.t, x2: pad.l, y2: height - pad.b, stroke: "#BDB9AE", "stroke-width": 1.3 }));
 
@@ -119,7 +172,7 @@ export function createQuizBlock({ options, correctIndex, okText, badText, onPass
   const btns = options.map((opt, idx) => {
     const b = el("button", {
       className: "choice-btn",
-      html: opt,
+      html: typeof opt === "object" ? t(opt) : opt,
       onClick: () => {
         if (solved) return;
         btns.forEach((x) => x.classList.remove("wrong"));
@@ -128,12 +181,13 @@ export function createQuizBlock({ options, correctIndex, okText, badText, onPass
           b.classList.add("correct");
           btns.forEach((x) => (x.disabled = true));
           fb.className = "feedback-box ok";
-          fb.innerHTML = okText;
+          fb.innerHTML = typeof okText === "object" ? t(okText) : okText;
           if (onPass) onPass();
         } else {
           b.classList.add("wrong");
           fb.className = "feedback-box bad";
-          fb.innerHTML = typeof badText === "function" ? badText(idx) : badText;
+          const msg = typeof badText === "function" ? badText(idx) : badText;
+          fb.innerHTML = typeof msg === "object" ? t(msg) : msg;
         }
       },
     });
@@ -146,30 +200,36 @@ export function createQuizBlock({ options, correctIndex, okText, badText, onPass
   return wrap;
 }
 
-export function createStepPlayer({ container, steps, finishLabel = "完成本节，返回目录", onComplete }) {
-  let idx = 0;
+export function createStepPlayer({ container, steps, finishLabel, onComplete }) {
+  let idx = pendingInitialStep !== null ? Math.min(pendingInitialStep, steps.length - 1) : 0;
+  pendingInitialStep = null;
+  activeStepIdx = idx;
   let cleanup = null;
+
+  const resolvedFinish = finishLabel
+    ? (typeof finishLabel === "object" ? t(finishLabel) : finishLabel)
+    : t("Finish & return to chapter", "完成本节，返回目录");
 
   function render() {
     if (typeof cleanup === "function") {
       cleanup();
       cleanup = null;
     }
+    activeStepIdx = idx;
     container.innerHTML = "";
     const step = steps[idx];
     const player = el("div", { className: "frame-player" });
 
-    // Top step progress bars
     const dots = el("div", { className: "step-dots" }, steps.map((_, i) => {
       const cls = i < idx ? "step-dot done" : i === idx ? "step-dot active" : "step-dot";
       return el("div", { className: cls });
     }));
     player.appendChild(dots);
 
-    // Visual stage card
     const canvasCard = el("div", { className: "canvas-card" });
+    const badgeTxt = step.badge ? (typeof step.badge === "object" ? t(step.badge) : step.badge) : t("Visual Intuition", "直觉演示");
     const head = el("div", { className: "canvas-header" }, [
-      el("span", { className: `canvas-badge ${step.badgeTone || ""}`, text: step.badge || "直觉演示" }),
+      el("span", { className: `canvas-badge ${step.badgeTone || ""}`, text: badgeTxt }),
       el("span", { className: "step-counter", text: `${idx + 1} / ${steps.length}` }),
     ]);
     canvasCard.appendChild(head);
@@ -177,41 +237,40 @@ export function createStepPlayer({ container, steps, finishLabel = "完成本节
     canvasCard.appendChild(stageHost);
     player.appendChild(canvasCard);
 
-    // Narrative card
     const narCard = el("div", { className: "narrative-card" });
-    if (step.title) narCard.appendChild(el("h2", { className: "narrative-title", text: step.title }));
-    if (step.body) narCard.appendChild(el("p", { className: "narrative-body", html: step.body }));
-    if (step.formula) narCard.appendChild(el("div", { className: "formula-box", html: step.formula }));
+    if (step.title) narCard.appendChild(el("h2", { className: "narrative-title", text: typeof step.title === "object" ? t(step.title) : step.title }));
+    if (step.body) narCard.appendChild(el("p", { className: "narrative-body", html: typeof step.body === "object" ? t(step.body) : step.body }));
+    if (step.formula) narCard.appendChild(el("div", { className: "formula-box", html: typeof step.formula === "object" ? t(step.formula) : step.formula }));
     const extraHost = el("div");
     narCard.appendChild(extraHost);
     player.appendChild(narCard);
 
-    // Nav buttons
     const btnPrev = el("button", {
       className: "btn btn-secondary",
-      text: "上一步",
+      text: t("Back", "上一步"),
       disabled: idx === 0 ? "true" : null,
       onClick: () => {
         if (idx > 0) {
           idx--;
           render();
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          if (typeof window !== "undefined" && window.scrollTo) window.scrollTo({ top: 0, behavior: "smooth" });
         }
       },
     });
     if (idx === 0) btnPrev.disabled = true;
 
     const isLast = idx === steps.length - 1;
+    const nextLbl = step.nextLabel ? (typeof step.nextLabel === "object" ? t(step.nextLabel) : step.nextLabel) : t("Next", "下一步");
     const btnNext = el("button", {
       className: isLast ? "btn btn-teal" : "btn btn-primary",
-      text: isLast ? finishLabel : (step.nextLabel || "下一步"),
+      text: isLast ? resolvedFinish : nextLbl,
       onClick: () => {
         if (isLast) {
           if (onComplete) onComplete();
         } else {
           idx++;
           render();
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          if (typeof window !== "undefined" && window.scrollTo) window.scrollTo({ top: 0, behavior: "smooth" });
         }
       },
     });

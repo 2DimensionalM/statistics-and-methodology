@@ -1,22 +1,22 @@
 // Stage 6.1: Regression Assumptions (LINE) — 1 Concept Per Frame (Residuals vs Fitted → Normality → Independence → HC/Sandwich → VIF → Quiz)
-import { el, svgEl, makePlot, createStepPlayer, createQuizBlock } from "../engine.js";
+import { t, el, svgEl, makePlot, createStepPlayer, createQuizBlock  } from "../engine.js";
 
 export function mountW6Assumptions(container, onComplete) {
   const steps = [
     {
-      badge: "第 1 步 · 拟合后查残差",
+      badge: t("Step 1 · Post-Fit Residual Plots", "第 1 步 · 拟合后查残差"),
       badgeTone: "teal",
-      title: "诊断永远在「拟合模型之后」做！先看 Residuals vs Fitted",
+      title: t("Diagnostics always happen AFTER fitting — start with Residuals vs Fitted", "诊断永远在「拟合模型之后」做！先看 Residuals vs Fitted"),
       body:
-        "回归假设针对的是<strong>误差 ε</strong>（不是 X 或 Y 本身！），所以必须<strong>先拟合模型拿到残差 eᵢ</strong>，再画残差图检查！切换下面 3 张图，辨认<strong>健康 / 违背线性(U型) / 异方差(喇叭口)</strong>：",
+        t("Regression assumptions are about the <strong>errors ε</strong> (not raw X or Y), so you must <strong>fit the model first to get residuals eᵢ</strong>, then inspect diagnostic plots. Toggle the 3 plots below to spot <strong>Healthy / Non-linearity (U-shape) / Heteroscedasticity (fan shape)</strong>:", "回归假设针对的是<strong>误差 ε</strong>（不是 X 或 Y 本身！），所以必须<strong>先拟合模型拿到残差 eᵢ</strong>，再画残差图检查！切换下面 3 张图，辨认<strong>健康 / 违背线性(U型) / 异方差(喇叭口)</strong>："),
       mount({ stageHost, extraHost }) {
         let mode = "ok";
         const svg = svgEl("svg", { class: "svg-stage" });
         stageHost.appendChild(svg);
         const toggle = el("div", { className: "toggle-group", style: "margin-top:8px;" });
-        const bOk = el("button", { className: "toggle-btn active", text: "健康残差" });
-        const bNl = el("button", { className: "toggle-btn", text: "违背线性 (U型)" });
-        const bHet = el("button", { className: "toggle-btn", text: "异方差 (喇叭口)" });
+        const bOk = el("button", { className: "toggle-btn active", text: t("Healthy residuals", "健康残差") });
+        const bNl = el("button", { className: "toggle-btn", text: t("Non-linear (U-shape)", "违背线性 (U型)") });
+        const bHet = el("button", { className: "toggle-btn", text: t("Heteroscedastic (fan)", "异方差 (喇叭口)") });
         toggle.appendChild(bOk); toggle.appendChild(bNl); toggle.appendChild(bHet);
         const note = el("div", { className: "feedback-box ok", style: "margin-top:8px;" });
         extraHost.appendChild(toggle);
@@ -37,13 +37,13 @@ export function mountW6Assumptions(container, onComplete) {
           });
           if (mode === "ok") {
             note.className = "feedback-box ok";
-            note.innerHTML = "<strong>健康：</strong>点在 0 线上下随机均匀散开，没有弯曲，也没有越往右越宽的喇叭口。";
+            note.innerHTML = t("<strong>Healthy:</strong> Points scatter evenly around 0 with no curve and no widening fan.", "<strong>健康：</strong>点在 0 线上下随机均匀散开，没有弯曲，也没有越往右越宽的喇叭口。");
           } else if (mode === "nl") {
             note.className = "feedback-box bad";
-            note.innerHTML = "<strong>违背线性 (Non-linearity)：</strong>残差呈明显 U 型！说明模型遗漏了弯曲结构，会<strong>同时扭曲斜率估计与统计推断</strong> → 需加入 X² 或新变量。";
+            note.innerHTML = t("<strong>Non-linearity:</strong> Residuals form a clear U-shape! The model missed curvature, which <strong>biases both slope estimates and inference</strong> → add X² or missing predictors.", "<strong>违背线性 (Non-linearity)：</strong>残差呈明显 U 型！说明模型遗漏了弯曲结构，会<strong>同时扭曲斜率估计与统计推断</strong> → 需加入 X² 或新变量。");
           } else {
             note.className = "feedback-box bad";
-            note.innerHTML = "<strong>违背等方差 (Heteroscedasticity)：</strong>误差方差随 X / ŷ 增大呈<strong>喇叭口扩散</strong>！OLS 斜率仍无偏，但普通 SE 有偏！";
+            note.innerHTML = t("<strong>Heteroscedasticity:</strong> Error spread fans out as ŷ grows! OLS slopes remain unbiased, but ordinary SEs become biased!", "<strong>违背等方差 (Heteroscedasticity)：</strong>误差方差随 X / ŷ 增大呈<strong>喇叭口扩散</strong>！OLS 斜率仍无偏，但普通 SE 有偏！");
           }
         }
         const bs = [bOk, bNl, bHet], ks = ["ok", "nl", "het"];
@@ -52,11 +52,11 @@ export function mountW6Assumptions(container, onComplete) {
       },
     },
     {
-      badge: "第 2 步 · 正态性 (Q-Q 图)",
+      badge: t("Step 2 · Normality (Q-Q Plot)", "第 2 步 · 正态性 (Q-Q 图)"),
       badgeTone: "coral",
-      title: "Normal Q-Q 图查的是「残差正态」，不是 X 或 Y 正态！",
+      title: t("A Normal Q-Q plot checks residual normality — NOT X or Y normality!", "Normal Q-Q 图查的是「残差正态」，不是 X 或 Y 正态！"),
       body:
-        "查完线性和等方差之后，顺着 LINE 往下看第三条：正态性假设 (Normality) 要求的是<strong>误差 ε（用残差 eᵢ 检验）服从正态分布</strong>，<strong>绝不要求自变量 X 或因变量 Y 本身是钟形正态</strong>！<br/>看 Normal Q-Q 图：点基本贴在 45° 虚线上 = 正常；两头严重翘离虚线（红点）= 残差偏态/重尾。",
+        t("Next in LINE is Normality: it requires the <strong>errors ε (checked via residuals eᵢ)</strong> to be roughly normal—<strong>never that raw X or Y must be bell-shaped</strong>!<br/>On a Normal Q-Q plot, points hugging the 45° line look normal; ends peeling sharply off the line (red dots) signal skew or heavy tails.", "查完线性和等方差之后，顺着 LINE 往下看第三条：正态性假设 (Normality) 要求的是<strong>误差 ε（用残差 eᵢ 检验）服从正态分布</strong>，<strong>绝不要求自变量 X 或因变量 Y 本身是钟形正态</strong>！<br/>看 Normal Q-Q 图：点基本贴在 45° 虚线上 = 正常；两头严重翘离虚线（红点）= 残差偏态/重尾。"),
       mount({ stageHost }) {
         const svg = svgEl("svg", { class: "svg-stage" });
         const { sx, sy, layer } = makePlot(svg, { xDomain: [-2.5, 2.5], yDomain: [-3, 3.5], xLabel: "Theoretical Quantiles", yLabel: "Std. Residuals (Q-Q)" });
@@ -69,26 +69,26 @@ export function mountW6Assumptions(container, onComplete) {
       },
     },
     {
-      badge: "第 3 步 · 独立性 (研究设计)",
+      badge: t("Step 3 · Independence (Study Design)", "第 3 步 · 独立性 (研究设计)"),
       badgeTone: "coral",
-      title: "独立性靠「研究设计」判断！违背时 OLS 仍无偏，但 SE 有偏",
+      title: t("Judge Independence from study design! Violating it biases SE (OLS stays unbiased)", "独立性靠「研究设计」判断！违背时 OLS 仍无偏，但 SE 有偏"),
       body:
-        "看完了残差图和 Q-Q 图，那第四条「独立性」能从图上看出来吗？普通残差图通常看不出是否违背独立性 (Independence)，必须看<strong>数据采集方式</strong>（如同一批学生重复测 5 次、同班同学聚集 → 观测不独立）。<br/><em>真题必考后果：</em>违背独立性时，OLS 回归线（斜率点估计）<strong>依然无偏</strong>，但<strong>标准误 SE 会严重有偏</strong>（导致 p 值和 CI 不可信）！",
+        t("You usually cannot tell Independence from a standard residual plot—you must look at <strong>how the data were collected</strong> (e.g., repeated measures on the same people, or clustered classrooms → non-independent).<br/><em>Key consequence:</em> violating independence leaves OLS point estimates <strong>unbiased</strong>, but <strong>severely biases SEs</strong> (breaking p-values and CIs)!", "看完了残差图和 Q-Q 图，那第四条「独立性」能从图上看出来吗？普通残差图通常看不出是否违背独立性 (Independence)，必须看<strong>数据采集方式</strong>（如同一批学生重复测 5 次、同班同学聚集 → 观测不独立）。<br/><em>真题必考后果：</em>违背独立性时，OLS 回归线（斜率点估计）<strong>依然无偏</strong>，但<strong>标准误 SE 会严重有偏</strong>（导致 p 值和 CI 不可信）！"),
       mount({ stageHost }) {
         stageHost.innerHTML = `
           <div class="stat-strip cols-2">
-            <div class="stat-pill good"><span class="k">OLS 斜率点估计</span><span class="v">依然无偏</span></div>
-            <div class="stat-pill warn"><span class="k">普通 SE / p / CI</span><span class="v">严重有偏！</span></div>
+            ${t(`<div class="stat-pill good"><span class="k">OLS point slopes</span><span class="v">Still unbiased</span></div>`, `<div class="stat-pill good"><span class="k">OLS 斜率点估计</span><span class="v">依然无偏</span></div>`)}
+            ${t(`<div class="stat-pill warn"><span class="k">Ordinary SE / p / CI</span><span class="v">Severely biased!</span></div>`, `<div class="stat-pill warn"><span class="k">普通 SE / p / CI</span><span class="v">严重有偏！</span></div>`)}
           </div>
         `;
       },
     },
     {
-      badge: "第 4 步 · HC / Sandwich 稳健 SE",
+      badge: t("Step 4 · HC / Sandwich Robust SE", "第 4 步 · HC / Sandwich 稳健 SE"),
       badgeTone: "teal",
-      title: "异方差开了 HC / Sandwich 稳健标准误：R 表里哪 3 列会变？",
+      title: t("Using HC / Sandwich robust SEs for heteroscedasticity: which 3 columns change?", "异方差开了 HC / Sandwich 稳健标准误：R 表里哪 3 列会变？"),
       body:
-        "常见高频考点：对异方差模型改用 <strong>HC / Sandwich 稳健协方差矩阵</strong>后，R 回归表里的 4 列哪些会变？<br/><strong>死记结论：<code>Estimate</code>（OLS 斜率）纹丝不动；只有后面 3 列 <code>Std. Error</code>、<code>t value</code>、<code>Pr(&gt;|t|)</code> 会变！</strong>",
+        t("When you apply <strong>HC / Sandwich robust standard errors</strong> to fix heteroscedasticity, which columns of the R regression table change?<br/><strong>Remember: <code>Estimate</code> (the OLS slope) stays completely unchanged; only the last 3 columns—<code>Std. Error</code>, <code>t value</code>, and <code>Pr(&gt;|t|)</code>—change!</strong>", "常见高频考点：对异方差模型改用 <strong>HC / Sandwich 稳健协方差矩阵</strong>后，R 回归表里的 4 列哪些会变？<br/><strong>死记结论：<code>Estimate</code>（OLS 斜率）纹丝不动；只有后面 3 列 <code>Std. Error</code>、<code>t value</code>、<code>Pr(&gt;|t|)</code> 会变！</strong>"),
       mount({ stageHost }) {
         stageHost.innerHTML = `
           <div class="r-output">
@@ -96,10 +96,10 @@ export function mountW6Assumptions(container, onComplete) {
               <thead><tr><th>Estimate</th><th>Std. Error</th><th>t value</th><th>Pr(&gt;|t|)</th></tr></thead>
               <tbody>
                 <tr>
-                  <td style="color:#8B949E;">完全不变</td>
-                  <td style="color:#63E6BE;font-weight:700;">✓ 改变</td>
-                  <td style="color:#63E6BE;font-weight:700;">✓ 改变</td>
-                  <td style="color:#63E6BE;font-weight:700;">✓ 改变</td>
+                  <td style="color:#8B949E;">${t("Unchanged", "完全不变")}</td>
+                  <td style="color:#63E6BE;font-weight:700;">${t("✓ Changes", "✓ 改变")}</td>
+                  <td style="color:#63E6BE;font-weight:700;">${t("✓ Changes", "✓ 改变")}</td>
+                  <td style="color:#63E6BE;font-weight:700;">${t("✓ Changes", "✓ 改变")}</td>
                 </tr>
               </tbody>
             </table>
@@ -108,53 +108,53 @@ export function mountW6Assumptions(container, onComplete) {
       },
     },
     {
-      badge: "第 5 步 · 共线性 VIF",
+      badge: t("Step 5 · Multicollinearity & VIF", "第 5 步 · 共线性 VIF"),
       badgeTone: "coral",
-      title: "多重共线性 (Multicollinearity) 与 VIF 滑块",
+      title: t("Multicollinearity and the VIF slider", "多重共线性 (Multicollinearity) 与 VIF 滑块"),
       body:
-        "当预测变量高度相关时，斜率的标准误 SE 剧烈膨胀。衡量指标是 <span class='term-pill coral'>VIF = 1 / (1 − R²ⱼ)</span>：<strong>SE 会被放大 √VIF 倍</strong>（例如 VIF = 9 → SE 放大 3 倍；经验警戒线 VIF &gt; 5 或 10）。",
+        t("When predictors are highly correlated, regression struggles to tell who deserves the credit, causing slope <strong>SEs to inflate dramatically</strong> (unstable estimates, larger p-values). We measure this with <span class='term-pill coral'>VIF = 1 / (1 − R²ⱼ)</span>: <strong>SE is multiplied by √VIF</strong> (e.g., VIF = 9 → SE triples; rule-of-thumb flags VIF &gt; 5 or 10).", "当两个预测变量高度相关时，回归分不清功劳该算谁的，导致斜率的<strong>标准误 SE 剧烈膨胀</strong>（系数不稳、p 值变大）。衡量指标是 <span class='term-pill coral'>VIF = 1 / (1 − R²ⱼ)</span>：<strong>SE 会被放大 √VIF 倍</strong>（例如 VIF = 9 → SE 放大 3 倍；经验警戒线 VIF &gt; 5 或 10）。"),
       mount({ stageHost, extraHost }) {
         let r2j = 0.75;
         const strip = el("div", { className: "stat-strip" });
         stageHost.appendChild(strip);
         const vR = el("span", { className: "slider-val" });
         const rng = el("input", { type: "range", min: "0", max: "0.96", step: "0.02", value: String(r2j) });
-        extraHost.appendChild(el("div", { className: "controls-box" }, [el("div", { className: "slider-row" }, [el("div", { className: "slider-label" }, [el("span", { text: "X₁ 被其他 X 解释的比例 (R²ⱼ)" }), vR]), rng])]));
+        extraHost.appendChild(el("div", { className: "controls-box" }, [el("div", { className: "slider-row" }, [el("div", { className: "slider-label" }, [el("span", { text: t("Share of X₁ explained by other Xs (R²ⱼ)", "X₁ 被其他 X 解释的比例 (R²ⱼ)") }), vR]), rng])]));
         function draw() {
           const vif = 1 / (1 - r2j), seMult = Math.sqrt(vif);
           vR.textContent = `R²ⱼ = ${r2j.toFixed(2)}`;
           strip.innerHTML = "";
           strip.appendChild(el("div", { className: `stat-pill ${vif >= 5 ? "warn" : "good"}` }, [el("span", { className: "k", text: "VIF = 1/(1−R²ⱼ)" }), el("span", { className: "v", text: vif.toFixed(2) })]));
-          strip.appendChild(el("div", { className: "stat-pill highlight" }, [el("span", { className: "k", text: "SE 放大倍数 (√VIF)" }), el("span", { className: "v", text: seMult.toFixed(2) + "×" })]));
-          strip.appendChild(el("div", { className: "stat-pill" }, [el("span", { className: "k", text: "诊断" }), el("span", { className: "v", text: vif >= 10 ? "严重共线" : vif >= 5 ? "需警惕" : "正常" })]));
+          strip.appendChild(el("div", { className: "stat-pill highlight" }, [el("span", { className: "k", text: t("SE multiplier (√VIF)", "SE 放大倍数 (√VIF)") }), el("span", { className: "v", text: seMult.toFixed(2) + "×" })]));
+          strip.appendChild(el("div", { className: "stat-pill" }, [el("span", { className: "k", text: t("Status", "诊断") }), el("span", { className: "v", text: vif >= 10 ? t("Severe", "严重共线") : vif >= 5 ? t("Caution", "需警惕") : t("OK", "正常") })]));
         }
         rng.oninput = (e) => { r2j = +e.target.value; draw(); };
         draw();
       },
     },
     {
-      badge: "第 6 步 · 过关小测",
+      badge: t("Step 6 · Quick Check", "第 6 步 · 过关小测"),
       badgeTone: "amber",
-      title: "考场真题风：异方差改用 HC / Sandwich 稳健 SE 后什么会变？",
-      body: "诊断出异方差后改用 <strong>HC / Sandwich 稳健标准误</strong>，R 回归输出表的 4 列中哪些数值会改变？",
+      title: t("Quick Check: What changes under HC / Sandwich robust SE?", "过关小测：异方差改用 HC / Sandwich 稳健 SE 后什么会变？"),
+      body: t("After detecting heteroscedasticity, you switch to <strong>HC / Sandwich robust standard errors</strong>. Which of the 4 columns in the R table change?", "诊断出异方差后改用 <strong>HC / Sandwich 稳健标准误</strong>，R 回归输出表的 4 列中哪些数值会改变？"),
       requireUnlock: true,
       mount({ stageHost, extraHost, unlock }) {
         stageHost.innerHTML = `<div class="formula-box" style="margin:0;">Columns: Estimate | Std. Error | t value | Pr(&gt;|t|)</div>`;
         extraHost.appendChild(
           createQuizBlock({
             options: [
-              "A. 4 列全部都会改变，包括重新算出的回归斜率 Estimate。",
-              "B. <strong>Estimate 保持完全不变</strong>，只有 <strong>Std. Error、t value 和 Pr(&gt;|t|)</strong> 这 3 列会改变。",
-              "C. HC 稳健法能直接修好违背线性假设的 U 型弯曲。",
+              t("A. All 4 columns change, including a newly computed Estimate.", "A. 4 列全部都会改变，包括重新算出的回归斜率 Estimate。"),
+              t("B. <strong>Estimate stays identical</strong>; only <strong>Std. Error, t value, and Pr(&gt;|t|)</strong> change.", "B. <strong>Estimate 保持完全不变</strong>，只有 <strong>Std. Error、t value 和 Pr(&gt;|t|)</strong> 这 3 列会改变。"),
+              t("C. HC robust SEs automatically fix a U-shaped linearity violation.", "C. HC 稳健法能直接修好违背线性假设的 U 型弯曲。"),
             ],
             correctIndex: 1,
-            okText: "<strong>满分！</strong> 核心结论：HC 只修正后 3 列推断指标，Estimate 纹丝不动！",
-            badText: "回顾第 4 步：OLS 点估计 <code>Estimate</code> 在异方差下依然无偏、完全不变，HC 只修正后 3 列！",
+            okText: t("<strong>Spot on!</strong> HC adjusts only the 3 inference columns; Estimate never moves.", "<strong>满分！</strong> 核心结论：HC 只修正后 3 列推断指标，Estimate 纹丝不动！"),
+            badText: t("Check Step 4: OLS <code>Estimate</code> is still unbiased and unchanged under heteroscedasticity; HC updates only the last 3 columns!", "回顾第 4 步：OLS 点估计 <code>Estimate</code> 在异方差下依然无偏、完全不变，HC 只修正后 3 列！"),
             onPass: unlock,
           })
         );
       },
     },
   ];
-  return createStepPlayer({ container, steps, finishLabel: "完成 6.1，玩转杠杆与 Cook's D", onComplete });
+  return createStepPlayer({ container, steps, finishLabel: t("Finish 6.1 & explore Leverage & Cook's D", "完成 6.1，玩转杠杆与 Cook's D"), onComplete });
 }
