@@ -1,5 +1,5 @@
 // Stage 6.1: Regression Assumptions (LINE) — 1 Concept Per Frame (Residuals vs Fitted → Normality → Independence → HC/Sandwich → VIF → Quiz)
-import { t, el, svgEl, makePlot, createStepPlayer, createQuizBlock  } from "../engine.js";
+import {t, el, svgEl, makePlot, createStepPlayer, createQuizBlock, getStepState, setStepState } from "../engine.js";
 
 export function mountW6Assumptions(container, onComplete) {
   const steps = [
@@ -10,15 +10,16 @@ export function mountW6Assumptions(container, onComplete) {
       body:
         t("Regression assumptions are about the <strong>errors ε</strong> (not raw X or Y), so you must <strong>fit the model first to get residuals eᵢ</strong>, then inspect diagnostic plots. Toggle the 3 plots below to spot <strong>Healthy / Non-linearity (U-shape) / Heteroscedasticity (fan shape)</strong>:", "回归假设针对的是<strong>误差 ε</strong>（不是 X 或 Y 本身！），所以必须<strong>先拟合模型拿到残差 eᵢ</strong>，再画残差图检查！切换下面 3 张图，辨认<strong>健康 / 违背线性(U型) / 异方差(喇叭口)</strong>："),
       mount({ stageHost, extraHost }) {
-        let mode = "ok";
+        let mode = getStepState("w6_assump_s1_mode", "ok");
         const svg = svgEl("svg", { class: "svg-stage" });
         stageHost.appendChild(svg);
         const toggle = el("div", { className: "toggle-group", style: "margin-top:8px;" });
-        const bOk = el("button", { className: "toggle-btn active", text: t("Healthy residuals", "健康残差") });
-        const bNl = el("button", { className: "toggle-btn", text: t("Non-linear (U-shape)", "违背线性 (U型)") });
-        const bHet = el("button", { className: "toggle-btn", text: t("Heteroscedastic (fan)", "异方差 (喇叭口)") });
+        const bOk = el("button", { className: "toggle-btn" + (mode === "ok" ? " active" : ""), text: t("Healthy residuals", "健康残差") });
+        const bNl = el("button", { className: "toggle-btn" + (mode === "nl" ? " active" : ""), text: t("Non-linear (U-shape)", "违背线性 (U型)") });
+        const bHet = el("button", { className: "toggle-btn" + (mode === "het" ? " active" : ""), text: t("Heteroscedastic (fan)", "异方差 (喇叭口)") });
         toggle.appendChild(bOk); toggle.appendChild(bNl); toggle.appendChild(bHet);
         const note = el("div", { className: "feedback-box ok", style: "margin-top:8px;" });
+        extraHost.appendChild(el("div", { className: "recap-box", html: t("<strong>Quick recap from 1.1:</strong> Error εᵢ is the unseen population noise; residual eᵢ = yᵢ − ŷᵢ is our observable sample version after fitting.", "<strong>1.1 速记回顾：</strong>误差 εᵢ 是看不见的总体噪声，残差 eᵢ = yᵢ − ŷᵢ 是拟合模型后在样本里算出的替身。") }));
         extraHost.appendChild(toggle);
         extraHost.appendChild(note);
 

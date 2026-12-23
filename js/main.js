@@ -1,5 +1,5 @@
 // Statistics and Methodology — Interactive Learning App Router (Bilingual EN/ZH)
-import { el, t, getLang, setLang, onLangChange, getActiveStepIdx, setPendingStepIdx } from "./engine.js";
+import { el, t, getLang, setLang, onLangChange, getActiveStepIdx, setPendingStepIdx, setActiveStageContext } from "./engine.js";
 import { mountW1Model } from "./stages/w1_model.js";
 import { mountW1Estimation } from "./stages/w1_estimation.js";
 import { mountW1Inference } from "./stages/w1_inference.js";
@@ -384,6 +384,7 @@ function setRoute(route, opts = {}) {
   backLabel.textContent = t(chapter.label);
   btnBack.onclick = () => setRoute(chapter.id);
   topTitle.textContent = stage.num + " " + t(stage.name);
+  setActiveStageContext(stage.id, !!progress[stage.id]);
   if (preserveStep && savedStep !== null) setPendingStepIdx(savedStep);
   currentCleanup = stage.mount(
     viewEl,

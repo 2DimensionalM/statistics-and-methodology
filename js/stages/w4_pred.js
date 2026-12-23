@@ -1,5 +1,5 @@
 // Stage 4.1: Prediction vs Inference, CI vs PI, R² vs MSE, Overfitting & Centering Substitution
-import { t, el, svgEl, createStepPlayer, createQuizBlock  } from "../engine.js";
+import {t, el, svgEl, createStepPlayer, createQuizBlock, getStepState, setStepState } from "../engine.js";
 
 export function mountW4Pred(container, onComplete) {
   const steps = [
@@ -9,13 +9,13 @@ export function mountW4Pred(container, onComplete) {
       body:
         t("When predicting blood pressure for a new patient, separate two intervals: a <span class='term-pill'>CI (Confidence Interval)</span> estimates the <strong>average</strong> BP of everyone with that X; a <span class='term-pill coral'>PI (Prediction Interval)</span> estimates <strong>one specific new patient's</strong> BP. Because individual noise ε is added on top, <strong>PI is always much wider than CI!</strong>", "给一个新病人预测血压时，分清两种区间：<span class='term-pill'>CI (Confidence Interval)</span> 估的是「同条件人群的<strong>平均</strong>血压」；<span class='term-pill coral'>PI (Prediction Interval)</span> 估的是「<strong>这一个具体新病人</strong>的血压」。因为多了个体随机误差 ε，<strong>PI 永远比 CI 宽得多！</strong>"),
       mount({ stageHost, extraHost }) {
-        let kind = "both";
+        let kind = getStepState("w4_pred_s1_kind", "both");
         const svg = svgEl("svg", { class: "svg-stage", viewBox: "0 0 360 155" });
         stageHost.appendChild(svg);
         const toggle = el("div", { className: "toggle-group", style: "margin-top:8px;" });
-        const b1 = el("button", { className: "toggle-btn active", text: t("Compare CI & PI", "同时对比 CI 与 PI") });
-        const b2 = el("button", { className: "toggle-btn", text: t("CI only (mean)", "只看 CI (均值)") });
-        const b3 = el("button", { className: "toggle-btn", text: t("PI only (new individual)", "只看 PI (新个体)") });
+        const b1 = el("button", { className: "toggle-btn" + (kind === "both" ? " active" : ""), text: t("Compare CI & PI", "同时对比 CI 与 PI") });
+        const b2 = el("button", { className: "toggle-btn" + (kind === "ci" ? " active" : ""), text: t("CI only (mean)", "只看 CI (均值)") });
+        const b3 = el("button", { className: "toggle-btn" + (kind === "pi" ? " active" : ""), text: t("PI only (new individual)", "只看 PI (新个体)") });
         toggle.appendChild(b1); toggle.appendChild(b2); toggle.appendChild(b3);
         extraHost.appendChild(toggle);
 
@@ -129,6 +129,7 @@ export function mountW4Pred(container, onComplete) {
       requireUnlock: true,
       mount({ stageHost, extraHost, unlock }) {
         stageHost.innerHTML = `<div class="formula-box" style="margin:0;">${t("Age = 60, training mean Agē = 50 → Age_c = ?", "Age = 60, 训练集均值 Agē = 50 → Age_c = ?")}</div>`;
+        extraHost.appendChild(el("div", { className: "recap-box", html: t("<strong>Quick recap from 1.2:</strong> Mean-centering defines <code>X_c = X − X̄</code> so 0 sits at the training mean.", "<strong>1.2 速记回顾：</strong>中心化定义 <code>X_c = X − X̄</code>，把 0 点平移到训练集均值处。") }));
         extraHost.appendChild(
           createQuizBlock({
             options: [

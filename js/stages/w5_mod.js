@@ -18,6 +18,7 @@ export function mountW5Mod(container, onComplete) {
         const strip = el("div", { className: "stat-strip cols-2" });
         const vZ = el("span", { className: "slider-val" });
         const rng = el("input", { type: "range", min: "-2.5", max: "2.5", step: "0.1", value: "0" });
+        extraHost.appendChild(el("div", { className: "recap-box", html: t("<strong>Quick recap from Ch. 3:</strong> In an additive MLR, X’s slope stays constant regardless of Z. Adding an interaction lets Z change X’s slope!", "<strong>第 3 章速记回顾：</strong>在普通加法多元回归里，X 的斜率固定不变；加入交互项后，X 的斜率可以随 Z 改变！") }));
         extraHost.appendChild(strip);
         extraHost.appendChild(el("div", { className: "controls-box" }, [el("div", { className: "slider-row" }, [el("div", { className: "slider-label" }, [el("span", { text: t("Moderator Z (centered LDL)", "调节变量 Z (中心化 LDL)") }), vZ]), rng])]));
 

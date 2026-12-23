@@ -474,7 +474,7 @@ export function mountW1Inference(container, onComplete) {
         "To judge how surprising <strong>β̂₁ = 6</strong> is compared to <strong>0</strong>, raw distance alone isn’t enough: a slope of 6 is huge if slopes normally wobble by <strong>0.5</strong>, but unremarkable if they wobble by <strong>5</strong>. Dividing by SE measures the gap in units of typical wobble—that is the <span class='term-pill'>t-statistic</span>: <strong>t = (β̂₁ − 0) / SE</strong>. For our 5 students: <strong>t = 6 / 1.1547 ≈ 5.20</strong> (over 5 standard errors above 0!). So t turns our slope into a universal signal-to-noise score.",
         "光看 <strong>β̂₁ = 6</strong> 离 <strong>0</strong> 差了 6 还不够：如果斜率平时只晃 <strong>0.5</strong>，那 6 就非常惊人；如果平时动不动就晃 <strong>5</strong>，那 6 根本不算什么。用 SE 当尺子去量这段距离，就是 <span class='term-pill'>t 值</span>：<strong>t = (β̂₁ − 0) / SE</strong>。代入我们的 5 名学生：<strong>t = 6 / 1.1547 ≈ 5.20</strong>——高出 0 足足 5.20 个标准误！所以 t 值把斜率换算成了通用的“信噪比”。"
       ),
-      mount({ stageHost, extraHost }) {
+      mount({ stageHost, extraHost, bodyEl }) {
         let seVal = getStepState("w1_inf_s5_se", SE_FIVE);
         const svg = svgEl("svg", { class: "svg-stage", viewBox: "0 0 360 150" });
         stageHost.appendChild(svg);
@@ -548,6 +548,11 @@ export function mountW1Inference(container, onComplete) {
           svg.appendChild(lbl0); svg.appendChild(lbl6); svg.appendChild(lblT); svg.appendChild(lblR);
 
           formula.innerHTML = "t = (6 − 0) / " + seVal.toFixed(2) + " = <strong>" + tVal.toFixed(2) + "</strong>";
+          if (bodyEl) {
+            const vEn = seVal < 0.8 ? "With tiny wobble (SE = 0.50), 6 is a massive <strong>t = 12.00</strong> standard errors above 0!" : seVal > 3 ? "With huge wobble (SE = 5.00), 6 is only <strong>t = 1.20</strong> standard errors above 0—easily buried in noise!" : "For our 5 students (SE = 1.15), <strong>t = 6 / 1.1547 ≈ 5.20</strong>—over 5 standard errors above 0!";
+            const vZh = seVal < 0.8 ? "当晃动很小 (SE = 0.50) 时，6 高出 0 足足 <strong>t = 12.00</strong> 个标准误，非常惊人！" : seVal > 3 ? "当晃动很大 (SE = 5.00) 时，6 仅仅高出 0 <strong>t = 1.20</strong> 个标准误——很容易淹没在噪声里！" : "代入我们的 5 名学生 (SE = 1.15)：<strong>t = 6 / 1.1547 ≈ 5.20</strong>——高出 0 足足 5.20 个标准误！";
+            bodyEl.innerHTML = t("To judge how surprising <strong>β̂₁ = 6</strong> is compared to <strong>0</strong>, we divide by SE to use it as our ruler: <span class='term-pill'>t = (β̂₁ − 0) / SE</span>. " + vEn + " So t turns our slope into a universal signal-to-noise score.", "要判断 <strong>β̂₁ = 6</strong> 离 <strong>0</strong> 到底算不算远，我们用 SE 当尺子去量：<span class='term-pill'>t = (β̂₁ − 0) / SE</span>。" + vZh + " 所以 t 值把斜率换算成了通用的“信噪比”。");
+          }
         }
         render();
       },
@@ -574,6 +579,7 @@ export function mountW1Inference(container, onComplete) {
 
         const btnReset = el("button", { className: "btn btn-secondary btn-sm", text: t("Reset to our 5 students (t = 5.20)", "回到我们的 5 人样本 (t = 5.20)"), style: "margin-top:8px;" });
         const strip = el("div", { className: "stat-strip cols-3" });
+        extraHost.appendChild(el("div", { className: "recap-box", html: t("<strong>Quick recap from 1.2:</strong> Fitting an intercept and slope uses 2 degrees of freedom, so 5 students leave <strong>df = n − 2 = 3</strong>.", "<strong>1.2 速记回顾：</strong>拟合截距和斜率消耗 2 个自由度，所以 5 名学生剩下 <strong>df = n − 2 = 3</strong>。") }));
         extraHost.appendChild(row);
         extraHost.appendChild(btnReset);
         extraHost.appendChild(strip);
@@ -661,7 +667,7 @@ export function mountW1Inference(container, onComplete) {
         "Rejecting H₀ tells us β₁ is probably not 0, but a p-value alone doesn’t say <em>how large</em> the effect might be. A <strong>95% Confidence Interval</strong> gives a plausible range: <span class='term-pill teal'>β̂₁ ± t_crit(df=3) × SE</span>. For df = 3, <code>t_crit = 3.182</code>, so <strong>6 ± 3.182 × 1.1547 = [2.33, 9.67]</strong>. <strong>Golden rule:</strong> 0 is outside the 95% CI ⇔ two-tailed p &lt; 0.05! A <strong>narrower CI</strong> means higher precision (smaller SE), and raising confidence to 99% (<code>t_crit = 5.841</code>) widens it to <strong>[−0.74, 12.74]</strong>—which contains 0 (matching p = 0.014 &gt; 0.01). So a CI tells you more than a p-value alone.",
         "拒绝 H₀ 只说明 β₁ 很可能不是 0，但单看 p 值并不知道效应大概有多大。<strong>95% 置信区间 (CI)</strong> 给出合理范围：<span class='term-pill teal'>β̂₁ ± t_crit(df=3) × SE</span>。对 df = 3，临界值 <code>t_crit = 3.182</code>，所以 <strong>6 ± 3.182 × 1.1547 = [2.33, 9.67]</strong>。<strong>黄金等价：</strong>0 落在 95% CI 外 ⇔ 双侧 p &lt; 0.05！<strong>CI 越窄代表精度越高（SE 越小）</strong>；若把置信度提高到 99%（<code>t_crit = 5.841</code>），区间会变宽成 <strong>[−0.74, 12.74]</strong>，刚好包住 0（对应 p = 0.014 &gt; 0.01）。所以 CI 提供的信息比单看 p 值更丰富。"
       ),
-      mount({ stageHost, extraHost }) {
+      mount({ stageHost, extraHost, bodyEl }) {
         let level = getStepState("w1_inf_s7_lvl", 95);
         let seVal = getStepState("w1_inf_s7_se", SE_FIVE);
         const svg = svgEl("svg", { class: "svg-stage", viewBox: "0 0 360 155" });
@@ -721,6 +727,10 @@ export function mountW1Inference(container, onComplete) {
             svg.appendChild(tx);
           });
 
+          if (bodyEl) {
+            const aStr = (1 - level / 100).toFixed(2);
+            bodyEl.innerHTML = t("A <strong>" + level + "% Confidence Interval</strong> gives a plausible range for the true slope: <span class='term-pill teal'>β̂₁ ± t_crit(df=3) × SE</span>. With <code>t_crit = " + tc.toFixed(3) + "</code> and <code>SE = " + seVal.toFixed(2) + "</code>, our interval is <strong>[" + lo.toFixed(2) + ", " + hi.toFixed(2) + "]</strong>. <strong>Golden rule:</strong> 0 outside the " + level + "% CI ⇔ two-tailed p &lt; " + aStr + ". Narrower CI = higher precision!", "<strong>" + level + "% 置信区间 (CI)</strong> 给出真实斜率的合理范围：<span class='term-pill teal'>β̂₁ ± t_crit(df=3) × SE</span>。当前 <code>t_crit = " + tc.toFixed(3) + "</code>、<code>SE = " + seVal.toFixed(2) + "</code>，算出区间为 <strong>[" + lo.toFixed(2) + ", " + hi.toFixed(2) + "]</strong>。<strong>黄金等价：</strong>0 在 " + level + "% CI 之外 ⇔ 双侧 p &lt; " + aStr + "；区间越窄代表精度越高！");
+          }
           formula.innerHTML = level + "% CI = 6 ± " + tc.toFixed(3) + " × " + seVal.toFixed(2) + " = <strong>[" + lo.toFixed(2) + ", " + hi.toFixed(2) + "]</strong>";
           const alphaStr = (1 - level / 100).toFixed(2);
           note.className = excludesZero ? "feedback-box ok" : "feedback-box bad";
