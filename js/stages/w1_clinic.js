@@ -39,13 +39,13 @@ export function mountW1Clinic(container, onComplete) {
             layer.appendChild(svgEl("line", { x1: sx(6), y1: sy(78), x2: sx(6), y2: sy(84), stroke: "#E03131", "stroke-width": 3, "stroke-dasharray": "4 2" }));
             const tEl = svgEl("text", { x: sx(6) + 8, y: sy(81), fill: "#E03131", "font-size": 11, "font-weight": 700 });
             tEl.textContent = t("Wrong: +6 (?)", "误写：+6 (?)");
-            layer.appendChild(t);
+            layer.appendChild(tEl);
           } else {
             // Correct downward residual from yhat=78 to y=72
             layer.appendChild(svgEl("line", { x1: sx(6), y1: sy(78), x2: sx(6), y2: sy(72), stroke: "#0CA678", "stroke-width": 3.2 }));
             const tEl = svgEl("text", { x: sx(6) + 8, y: sy(75), fill: "#0CA678", "font-size": 11, "font-weight": 700 });
             tEl.textContent = t("Fixed: e = 72 − 78 = −6", "已修复：e = 72 − 78 = −6");
-            layer.appendChild(t);
+            layer.appendChild(tEl);
           }
           const lblY = svgEl("text", { x: sx(6) - 8, y: sy(72) + 4, "text-anchor": "end", fill: "#1F2421", "font-size": 10.5, "font-weight": 600 });
           lblY.textContent = t("Actual y = 72", "实际 y = 72");
