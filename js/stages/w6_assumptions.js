@@ -56,7 +56,7 @@ export function mountW6Assumptions(container, onComplete) {
       badgeTone: "coral",
       title: "Normal Q-Q 图查的是「残差正态」，不是 X 或 Y 正态！",
       body:
-        "正态性假设 (Normality) 要求的是<strong>误差 ε（用残差 eᵢ 检验）服从正态分布</strong>，<strong>绝不要求自变量 X 或因变量 Y 本身是钟形正态</strong>！<br/>看 Normal Q-Q 图：点基本贴在 45° 虚线上 = 正常；两头严重翘离虚线（红点）= 残差偏态/重尾。",
+        "查完线性和等方差之后，顺着 LINE 往下看第三条：正态性假设 (Normality) 要求的是<strong>误差 ε（用残差 eᵢ 检验）服从正态分布</strong>，<strong>绝不要求自变量 X 或因变量 Y 本身是钟形正态</strong>！<br/>看 Normal Q-Q 图：点基本贴在 45° 虚线上 = 正常；两头严重翘离虚线（红点）= 残差偏态/重尾。",
       mount({ stageHost }) {
         const svg = svgEl("svg", { class: "svg-stage" });
         const { sx, sy, layer } = makePlot(svg, { xDomain: [-2.5, 2.5], yDomain: [-3, 3.5], xLabel: "Theoretical Quantiles", yLabel: "Std. Residuals (Q-Q)" });
@@ -73,7 +73,7 @@ export function mountW6Assumptions(container, onComplete) {
       badgeTone: "coral",
       title: "独立性靠「研究设计」判断！违背时 OLS 仍无偏，但 SE 有偏",
       body:
-        "普通残差图通常看不出是否违背独立性 (Independence)，必须看<strong>数据采集方式</strong>（如同一批学生重复测 5 次、同班同学聚集 → 观测不独立）。<br/><em>真题必考后果：</em>违背独立性时，OLS 回归线（斜率点估计）<strong>依然无偏</strong>，但<strong>标准误 SE 会严重有偏</strong>（导致 p 值和 CI 不可信）！",
+        "看完了残差图和 Q-Q 图，那第四条「独立性」能从图上看出来吗？普通残差图通常看不出是否违背独立性 (Independence)，必须看<strong>数据采集方式</strong>（如同一批学生重复测 5 次、同班同学聚集 → 观测不独立）。<br/><em>真题必考后果：</em>违背独立性时，OLS 回归线（斜率点估计）<strong>依然无偏</strong>，但<strong>标准误 SE 会严重有偏</strong>（导致 p 值和 CI 不可信）！",
       mount({ stageHost }) {
         stageHost.innerHTML = `
           <div class="stat-strip cols-2">

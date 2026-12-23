@@ -63,7 +63,7 @@ export function mountW2Traps(container, onComplete) {
       badgeTone: "teal",
       title: "常见缺失处理方法：谁在 MCAR / MAR 下无偏？",
       body:
-        "先看一张表记住考场最爱考的「无偏性 (Unbiased)」：<strong>Listwise 删行</strong>只有在 <strong>MCAR</strong> 下无偏（MAR 下会偏！）；<strong>Mean Imputation</strong> 连 MCAR 下都会压扁方差；只有 <strong>多重插补 (MI)</strong> 在 MCAR 与 MAR 下都无偏（Week 4 深入学）。",
+        "刚才亲眼看到均值填补把直线掰平了——那删行、成对删、均值填补和多重插补到底谁在什么时候无偏？先看这张对比表：<strong>Listwise 删行</strong>只有在 <strong>MCAR</strong> 下无偏（MAR 下会偏！）；<strong>Mean Imputation</strong> 连 MCAR 下都会压扁方差；只有 <strong>多重插补 (MI)</strong> 在 MCAR 与 MAR 下都无偏（Week 4 深入学）。",
       mount({ stageHost }) {
         stageHost.innerHTML = `
           <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
@@ -85,7 +85,7 @@ export function mountW2Traps(container, onComplete) {
       badgeTone: "coral",
       title: "什么是 Type I Error（假阳性）？为什么均值填补会让它飙升？",
       body:
-        "先认识一个必考词：<span class='term-pill coral'>Type I Error（假阳性 / 第一类错误）</span> = <strong>本来总体里根本没关系（H₀ 为真），你却误判成「显著」（p &lt; 0.05）</strong>！<br/>Mean Imputation 把填出来的假数字当成真实观测，人为压扁方差 → <strong>低估标准误 SE → t 值虚高 → p 值虚小 → 假阳性暴涨！</strong>",
+        "既然均值填补会压扁方差，它在假设检验里到底会闯什么祸？先认识一个核心词：<span class='term-pill coral'>Type I Error（假阳性 / 第一类错误）</span> = <strong>本来总体里根本没关系（H₀ 为真），你却误判成「显著」（p &lt; 0.05）</strong>！<br/>Mean Imputation 把填出来的假数字当成真实观测，人为压扁方差 → <strong>低估标准误 SE → t 值虚高 → p 值虚小 → 假阳性暴涨！</strong>",
       formula: "Mean Imp → 方差↓ → SE 被低估 → t 虚高 → 假阳性 (Type I error) 飙升！",
       mount({ stageHost }) {
         stageHost.innerHTML = `

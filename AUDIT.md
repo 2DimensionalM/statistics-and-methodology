@@ -1,3 +1,15 @@
+# stat-studio Design Standard & Pedagogy Audit Log
+
+## 6-Point Design Checklist (Applied to Every Frame in Every Chapter)
+1. **Pyramid, no jumps**: Each frame opens with *why we need this now* (causal bridge from the previous frame), then *what it is*, then a *"so…"* takeaway.
+2. **One new concept per frame**: At most one new concept, term, or symbol per frame; no undefined jargon.
+3. **Numbers have provenance**: One continuous worked example with every number visibly derived; software-computed numbers explicitly labeled as R output.
+4. **Narrative, not blocks**: Visuals and tables illustrate the story with prose between them; no stacked chart-block + table-block dumps.
+5. **Course content is the scope**: Syllabus + lecture decks define what is taught and tested; mock exams/quizzes guide style only; quizzes cover all key points.
+6. **Clean and general**: No filler slogans, no school-internal codes, dates, or platform names.
+
+---
+
 # stat-studio Frame-Level Pedagogy Audit Log
 
 **Pedagogy Rules Enforced Across All 32 Stages (W1–W7)**:
@@ -91,3 +103,20 @@
 - **W5 (2 files)**: `w5_jn.js` (S2 explicitly derives `Z=−0.80` and `Z=0 → f(0)=+0.40, SE=√0.06≈0.245, 95% CI=[−0.09,+0.89]` from Step 1's `f(Z)=0.40+0.50Z`), `w5_catpoly.js` (S2 interactive curve aligned to Step 3's exact equation `20 + 1.5·X_c − 0.4·X_c²`).
 - **W6 (1 file)**: `w6_sensitivity.js` (S1 Cars93 table explicitly labeled as R software output matching W1's Cars93 dataset).
 - **W7**: Audited all 25 cards and 18 mock exam questions; all numeric questions supply all required inputs.
+---
+
+## Narrative flow pass
+
+**Goal**: Merge the original smooth, causal pyramid narrative ("这个是啥 → 那个是啥 → 所以这个是啥") with the 5-student worked example (`(1,48),(2,48),(3,58),(4,68),(5,68)`) and 5-frame MSE/RSE motivation chain — one focused visual per frame, zero chart+table stacks.
+
+- **W1 (`w1_model.js`, `w1_estimation.js`, `w1_inference.js`)**:
+  - Rebuilt 1.2 Step 1 opening into a true pyramid: *we want the line that misses least → how to measure total miss? → natural idea: add residuals → they cancel to 0 (+2−4+0+4−2=0) → so square them → sum of squared residuals = 40 → OLS minimizes it*.
+  - Removed stacked chart+table blocks in 1.1 S1 and 1.2 S1/S4/S5/S6/S7; each step has one focused visual with opening bridges and "所以……" takeaways.
+  - Added causal opening bridges across 1.3 (`w1_inference.js` S1–S4).
+- **W2–W6 Connective Bridges & Originality (11 files)**:
+  - `w2_missing.js` S3 (bridge + original `N=480` `md.pattern()` counts `420/38/22`), `w2_traps.js` S2–S3.
+  - `w3_variance.js` S3, `w3_dummy.js` S2–S3 (bridges + original equation `6.20 + 0.90·D_Eng − 1.10·D_Mkt + 0.25·Exp → 5.10`).
+  - `w4_pred.js` S4, `w4_cv.js` S2, `w4_mi.js` S2–S3.
+  - `w5_mod.js` S2–S3, `w5_jn.js` S2.
+  - `w6_assumptions.js` S2–S3.
+- **W7 (`w7_mock.js`)**: Refreshed Q1 to original numbers (`β̂₁ = −4.2, SE = 0.6, H₀: β₁ = −1.2 → t = −5.0`).

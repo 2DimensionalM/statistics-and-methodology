@@ -1,8 +1,6 @@
-// Stage 1.2: OLS, Centering, Step-by-Step Worked R² Tables, 5-Frame Motivation-First MSE/RSE Chain & R² Traps
+// Stage 1.2: OLS, Centering, Causal Narrative R² Buildup, 5-Frame MSE/RSE Chain & R² Traps
 import { el, svgEl, makePlot, computeOLS, ssResForLine, createStepPlayer, createQuizBlock } from "../engine.js";
 
-// Exact same 5-student worked dataset as 1.1: meanX=3, meanY=58, OLS: yhat = 40 + 6X
-// SS_tot = 400, SS_res = 40, SS_reg = 360, R² = 0.90 (90%), MSE = 40/5 = 8.0, RSE = sqrt(40/3) = 3.65
 const PTS = [
   { id: 1, x: 1, y: 48 },
   { id: 2, x: 2, y: 48 },
@@ -12,8 +10,6 @@ const PTS = [
 ];
 const OLS = computeOLS(PTS);
 
-// Matching Low-R² 5-student dataset: SAME meanX=3, SAME meanY=58, SAME SS_tot=400!
-// OLS: yhat = 52 + 2X, SS_reg = 40, SS_res = 360, R² = 0.10 (10%)
 const LOW_PTS = [
   { id: 1, x: 1, y: 60 },
   { id: 2, x: 2, y: 44 },
@@ -30,16 +26,15 @@ const CURVE_PTS = [
 const CURVE_OLS = computeOLS(CURVE_PTS);
 
 function makeCalcTable(headers, rows, footerHtml) {
-  const tbl = el("table", { style: "width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;" });
+  const tbl = el("table", { style: "width:100%;border-collapse:collapse;font-size:12px;" });
   const thead = el("thead");
   const hr = el("tr", { style: "border-bottom:1.5px solid var(--border);color:var(--text-subtle);" });
-  headers.forEach((h) => hr.appendChild(el("th", { style: "padding:4px 3px;text-align:center;", text: h })));
-  thead.appendChild(hr);
-  tbl.appendChild(thead);
+  headers.forEach((h) => hr.appendChild(el("th", { style: "padding:5px 3px;text-align:center;", text: h })));
+  thead.appendChild(hr); tbl.appendChild(thead);
   const tbody = el("tbody");
   rows.forEach((r) => {
     const tr = el("tr", { style: "border-bottom:1px solid #F1EFEA;" });
-    r.forEach((cell) => tr.appendChild(el("td", { style: "padding:4px 3px;text-align:center;", html: String(cell) })));
+    r.forEach((cell) => tr.appendChild(el("td", { style: "padding:5px 3px;text-align:center;", html: String(cell) })));
     tbody.appendChild(tr);
   });
   if (footerHtml) {
@@ -55,28 +50,32 @@ export function mountW1Estimation(container, onComplete) {
   const steps = [
     {
       badge: "第 1 步 · 为什么平方",
-      title: "为什么不直接把残差加起来找最小？",
+      title: "怎么挑出「错得最少」的直线？先衡量总误差",
       body:
-        "继续用 1.1 的这 5 位同学！看下面每人的残差 <code>eᵢ = [+2, −4, 0, +4, −2]</code>：直接相加 <span class='term-pill'>Σeᵢ = 0</span>（正负抵消了！）。所以必须先平方再加，算出 <span class='term-pill coral'>Σeᵢ² = 40</span>。",
+        "上一节我们学会了画直线，也知道了每个点离直线的差距叫残差 <code>eᵢ = yᵢ − ŷᵢ</code>。现在我们想从无数条直线里挑出<strong>「总体错得最少」</strong>的那一条——怎么衡量一条线的总误差？最自然的想法是把 5 个残差直接相加 <span class='term-pill'>Σeᵢ</span>，但你看图：<code>+2 − 4 + 0 + 4 − 2 = 0</code>，正残差和负残差互相抵消了！<strong>所以</strong>，我们把每个残差先平方再相加，算出总平方误差 <span class='term-pill coral'>Σeᵢ² = 4+16+0+16+4 = 40</span>。",
       mount({ stageHost, extraHost }) {
         const svg = svgEl("svg", { class: "svg-stage" });
         const { sx, sy, layer } = makePlot(svg, { xDomain: [0, 6], yDomain: [35, 80], xLabel: "复习小时数 (X)", yLabel: "考试成绩 (Y)" });
         layer.appendChild(svgEl("line", { x1: sx(0), y1: sy(40), x2: sx(6), y2: sy(76), stroke: "#3B5BDB", "stroke-width": 2.4 }));
         PTS.forEach((p) => {
           const yh = 40 + 6 * p.x, e = p.y - yh;
-          layer.appendChild(svgEl("line", { x1: sx(p.x), y1: sy(yh), x2: sx(p.x), y2: sy(p.y), stroke: e >= 0 ? "#0CA678" : "#E03131", "stroke-width": 2.6 }));
+          layer.appendChild(svgEl("line", { x1: sx(p.x), y1: sy(yh), x2: sx(p.x), y2: sy(p.y), stroke: e >= 0 ? "#0CA678" : "#E03131", "stroke-width": 2.8 }));
           layer.appendChild(svgEl("circle", { cx: sx(p.x), cy: sy(p.y), r: 5.5, fill: "#1F2421" }));
+          if (e !== 0) {
+            const lb = svgEl("text", { x: sx(p.x) + 8, y: sy((p.y + yh) / 2) + 4, fill: e > 0 ? "#0CA678" : "#E03131", "font-size": 11, "font-weight": 700 });
+            lb.textContent = (e > 0 ? "+" : "") + e;
+            layer.appendChild(lb);
+          }
         });
         stageHost.appendChild(svg);
-        const rows = PTS.map((p) => { const yh = 40 + 6 * p.x, e = p.y - yh; return ["#" + p.id, p.y, yh, (e >= 0 ? "+" : "") + e, "<strong>" + (e * e) + "</strong>"]; });
-        extraHost.appendChild(makeCalcTable(["同学", "Y", "ŷ", "e = Y−ŷ", "e²"], rows, "直接加 Σeᵢ = (+2−4+0+4−2) = <strong>0</strong> &nbsp;|&nbsp; 平方和 Σeᵢ² = 4+16+0+16+4 = <strong style='color:#E8590C;'>40</strong>"));
+        extraHost.innerHTML = '<div class="stat-strip cols-2"><div class="stat-pill"><span class="k">直接相加 Σeᵢ</span><span class="v">+2−4+0+4−2 = 0</span></div><div class="stat-pill warn"><span class="k">平方求和 Σeᵢ²</span><span class="v">4+16+0+16+4 = 40</span></div></div>';
       },
     },
     {
       badge: "第 2 步 · 动手玩 OLS",
-      title: "把橙色残差方块压到最小 (40)，就是 OLS！",
+      title: "把这些橙色方块压到最小 (40)，就是 OLS！",
       body:
-        "每个点到直线的残差平方 <code>eᵢ²</code> 就是一个正方形面积。<span class='term-pill'>OLS (Ordinary Least Squares)</span> 就是找让总面积 <code>Σeᵢ²</code> 最小的直线——试试调到 <strong>b₀ = 40, b₁ = 6</strong>！",
+        "既然要把每个残差先平方再求和，几何上 <code>eᵢ²</code> 就是一块正方形的面积。拖动滑块把这 5 块橙色方块的总面积压到最小——当你调到 <strong>b₀ = 40, b₁ = 6</strong> 时总面积触底 <code>40</code>。<strong>所以</strong>，这套找最小平方和的方法，就叫 <span class='term-pill'>OLS (Ordinary Least Squares)</span>。",
       mount({ stageHost, extraHost }) {
         let b0 = 48, b1 = 3.0;
         const svg = svgEl("svg", { class: "svg-stage" });
@@ -114,9 +113,9 @@ export function mountW1Estimation(container, onComplete) {
     {
       badge: "第 3 步 · 中心化",
       badgeTone: "teal",
-      title: "中心化 (Centering)：把 0 移到平均复习时间 X̄ = 3",
+      title: "中心化 (Centering)：把 0 移到有意义的位置",
       body:
-        "5 位同学的平均复习时间是 <code>X̄ = (1+2+3+4+5)/5 = 3 小时</code>。做 <span class='term-pill teal'>X_c = X − 3</span> 后，点击切换看：<strong>截距从 40 变成 58（正好是均值 Ȳ！）</strong>，而斜率 <code>b₁ = 6</code> 和 <code>Σeᵢ² = 40</code> 纹丝不动！",
+        "OLS 找到了最佳直线 <code>ŷ = 40 + 6X</code>，但截距 <code>40</code> 是 <code>X = 0</code> 小时的外推分。怎么让截距直接变得有现实含义？把每人复习时长减去平均时长 <code>X̄ = 3</code>，做成 <span class='term-pill teal'>X_c = X − 3</span>！切换看看：<strong>所以</strong>，纵轴平移到了平均复习者处，截距变成 <code>58 (= Ȳ)</code>，斜率 <code>6</code> 与 <code>Σeᵢ² = 40</code> 纹丝不动。",
       mount({ stageHost, extraHost }) {
         let centered = false;
         const svg = svgEl("svg", { class: "svg-stage" });
@@ -137,7 +136,7 @@ export function mountW1Estimation(container, onComplete) {
           layer.appendChild(svgEl("circle", { cx: sx(0), cy: sy(b0), r: 6.5, fill: "#E8590C", stroke: "#fff", "stroke-width": 1.5 }));
           strip.innerHTML = "";
           strip.appendChild(el("div", { className: "stat-pill highlight" }, [el("span", { className: "k", text: "截距 b₀" }), el("span", { className: "v", text: centered ? "58 (平均复习者)" : "40 (0小时外推)" })]));
-          strip.appendChild(el("div", { className: "stat-pill good" }, [el("span", { className: "k", text: "斜率 b₁ & Σeᵢ²" }), el("span", { className: "v", text: "b₁=6, Σeᵢ²=40 不变" })]));
+          strip.appendChild(el("div", { className: "stat-pill good" }, [el("span", { className: "k", text: "斜率 & 残差平方和" }), el("span", { className: "v", text: "b₁=6, Σeᵢ²=40 不变" })]));
         }
         bRaw.onclick = () => { centered = false; bRaw.classList.add("active"); bCen.classList.remove("active"); draw(); };
         bCen.onclick = () => { centered = true; bCen.classList.add("active"); bRaw.classList.remove("active"); draw(); };
@@ -145,90 +144,95 @@ export function mountW1Estimation(container, onComplete) {
       },
     },
     {
-      badge: "第 4 步 · 算总波动 SS_tot",
-      title: "完全不用 X 只猜平均分 Ȳ = 58，总误差平方和是多少？",
+      badge: "第 4 步 · 基准总波动 SS_tot",
+      title: "直线找到后，怎么判断它「好不好」？先设最笨的基准！",
       body:
-        "5 位同学的平均分 <code>Ȳ = (48+48+58+68+68)/5 = 58</code>（灰虚线）。点下面按钮，逐位把每人离 58 分的差距平方累加起来，就得到 <span class='term-pill'>SS_tot = 400</span>！",
+        "我们虽然把误差压到了 <code>40</code>，但 40 算大还是算小？好坏全靠对比！如果不看复习时间 X，最笨的猜法是所有人都猜平均分 <code>Ȳ = (48+48+58+68+68)/5 = 58</code>。点按钮逐位把每人离 58 分的差距平方累加：<strong>所以</strong>，盲猜均值会留下 <span class='term-pill'>SS_tot = 400</span> 的总波动。",
       mount({ stageHost, extraHost }) {
         let shown = 5;
-        const svg = svgEl("svg", { class: "svg-stage" });
-        stageHost.appendChild(svg);
         const tblHost = el("div");
-        const btn = el("button", { className: "btn btn-ghost", style: "margin-top:8px;width:100%;", text: "▶ 逐位动画演示累加到 400" });
-        extraHost.appendChild(tblHost);
+        const comment = el("div", { className: "feedback-box ok", style: "margin-top:8px;" });
+        const btn = el("button", { className: "btn btn-ghost", style: "margin-top:8px;width:100%;", text: "▶ 逐位演示累加过程 (1 → 5)" });
+        stageHost.appendChild(tblHost);
+        extraHost.appendChild(comment);
         extraHost.appendChild(btn);
         function draw() {
-          const { sx, sy, layer } = makePlot(svg, { xDomain: [0, 6], yDomain: [35, 80], xLabel: "复习小时数 (X)", yLabel: "考试成绩 (Y)" });
-          layer.appendChild(svgEl("line", { x1: sx(0), y1: sy(58), x2: sx(6), y2: sy(58), stroke: "#8C928C", "stroke-width": 2, "stroke-dasharray": "5 4" }));
-          PTS.forEach((p, i) => {
-            if (i < shown) layer.appendChild(svgEl("line", { x1: sx(p.x), y1: sy(58), x2: sx(p.x), y2: sy(p.y), stroke: "#E8590C", "stroke-width": 3 }));
-            layer.appendChild(svgEl("circle", { cx: sx(p.x), cy: sy(p.y), r: 5.5, fill: i < shown ? "#1F2421" : "#BDB9AE" }));
-          });
           let sum = 0;
           const rows = PTS.slice(0, shown).map((p) => { const d = p.y - 58; sum += d * d; return ["#" + p.id, p.y, 58, (d >= 0 ? "+" : "") + d, "<strong>" + (d * d) + "</strong>"]; });
           tblHost.innerHTML = "";
-          tblHost.appendChild(makeCalcTable(["同学", "Y", "Ȳ", "Y − Ȳ", "(Y−Ȳ)²"], rows, "累计 SS_tot = Σ(Yᵢ − Ȳ)² = <strong style='color:#E8590C;'>" + sum + "</strong>" + (shown === 5 ? " （总波动！）" : " ...")));
+          tblHost.appendChild(makeCalcTable(["同学", "Y", "Ȳ", "Y − Ȳ", "(Y−Ȳ)²"], rows, "累计 SS_tot = Σ(Yᵢ − Ȳ)² = <strong style='color:#E8590C;'>" + sum + "</strong>"));
+          const last = PTS[shown - 1], ld = last.y - 58;
+          comment.innerHTML = shown < 5 ? ("第 " + shown + " 位同学考 " + last.y + " 分，离均值 58 差 " + (ld >= 0 ? "+" : "") + ld + "，平方贡献 <strong>" + (ld * ld) + "</strong>，目前累计 <strong>" + sum + "</strong>…") : "5 人全部加完：100 + 100 + 0 + 100 + 100 = <strong>SS_tot = 400</strong>，这就是我们要打败的基准！";
         }
         btn.onclick = () => {
           shown = 1; draw();
           let k = 1;
-          const timer = setInterval(() => { k++; shown = k; draw(); if (k >= 5) clearInterval(timer); }, 420);
+          const timer = setInterval(() => { k++; shown = k; draw(); if (k >= 5) clearInterval(timer); }, 480);
         };
         draw();
       },
     },
     {
-      badge: "第 5 步 · 算剩余误差 SS_res",
+      badge: "第 5 步 · 剩余误差 SS_res",
       badgeTone: "coral",
-      title: "画上回归线 ŷ = 40 + 6X 后，还剩多少误差平方和？",
+      title: "换成回归线 ŷ = 40 + 6X 后，误差从 400 降到了多少？",
       body:
-        "现在用回归线 <code>ŷ = 40 + 6X</code> 预测每人成绩。点到直线的短红线就是残差 <code>eᵢ = Yᵢ − ŷᵢ</code>，把 5 个残差平方加起来，就是 <span class='term-pill coral'>SS_res = 40</span>！",
+        "刚才盲猜均值留下了 <code>SS_tot = 400</code> 的大误差。现在改用我们的 OLS 直线 <code>ŷ = 40 + 6X</code> 预测每人成绩，看看剩下的残差平方和是多少：<strong>所以</strong>，直线把误差从 400 一口气压到了 <span class='term-pill coral'>SS_res = 40</span>！",
       mount({ stageHost, extraHost }) {
-        const svg = svgEl("svg", { class: "svg-stage" });
-        const { sx, sy, layer } = makePlot(svg, { xDomain: [0, 6], yDomain: [35, 80], xLabel: "复习小时数 (X)", yLabel: "考试成绩 (Y)" });
-        layer.appendChild(svgEl("line", { x1: sx(0), y1: sy(40), x2: sx(6), y2: sy(76), stroke: "#3B5BDB", "stroke-width": 2.6 }));
-        PTS.forEach((p) => {
-          const yh = 40 + 6 * p.x;
-          layer.appendChild(svgEl("line", { x1: sx(p.x), y1: sy(yh), x2: sx(p.x), y2: sy(p.y), stroke: "#E03131", "stroke-width": 3.2 }));
-          layer.appendChild(svgEl("circle", { cx: sx(p.x), cy: sy(p.y), r: 5.5, fill: "#1F2421" }));
-        });
-        stageHost.appendChild(svg);
-        const rows = PTS.map((p) => { const yh = 40 + 6 * p.x, e = p.y - yh; return ["#" + p.id, p.y, yh, (e >= 0 ? "+" : "") + e, "<strong>" + (e * e) + "</strong>"]; });
-        extraHost.appendChild(makeCalcTable(["同学", "Y", "ŷ = 40+6X", "残差 e", "e²"], rows, "SS_res = Σeᵢ² = 4 + 16 + 0 + 16 + 4 = <strong style='color:#E03131;'>40</strong>"));
+        let shown = 5;
+        const tblHost = el("div");
+        const comment = el("div", { className: "feedback-box ok", style: "margin-top:8px;" });
+        const btn = el("button", { className: "btn btn-ghost", style: "margin-top:8px;width:100%;", text: "▶ 逐位核对回归线残差 (1 → 5)" });
+        stageHost.appendChild(tblHost);
+        extraHost.appendChild(comment);
+        extraHost.appendChild(btn);
+        function draw() {
+          let sum = 0;
+          const rows = PTS.slice(0, shown).map((p) => { const yh = 40 + 6 * p.x, e = p.y - yh; sum += e * e; return ["#" + p.id, p.y, yh, (e >= 0 ? "+" : "") + e, "<strong>" + (e * e) + "</strong>"]; });
+          tblHost.innerHTML = "";
+          tblHost.appendChild(makeCalcTable(["同学", "Y", "ŷ = 40+6X", "残差 e", "e²"], rows, "累计 SS_res = Σeᵢ² = <strong style='color:#E03131;'>" + sum + "</strong>"));
+          const last = PTS[shown - 1], lyh = 40 + 6 * last.x, le = last.y - lyh;
+          comment.innerHTML = shown < 5 ? ("第 " + shown + " 位同学预测 " + lyh + "、实考 " + last.y + "，残差 " + (le >= 0 ? "+" : "") + le + "，平方 <strong>" + (le * le) + "</strong>，累计 <strong>" + sum + "</strong>…") : "5 人加完：4 + 16 + 0 + 16 + 4 = <strong>SS_res = 40</strong>（比盲猜的 400 小得多！）。";
+        }
+        btn.onclick = () => {
+          shown = 1; draw();
+          let k = 1;
+          const timer = setInterval(() => { k++; shown = k; draw(); if (k >= 5) clearInterval(timer); }, 480);
+        };
+        draw();
       },
     },
     {
-      badge: "第 6 步 · 算解释部分 SS_reg",
+      badge: "第 6 步 · 解释部分 SS_reg",
       badgeTone: "teal",
       title: "总波动 400 − 剩余 40 = 直线解释掉的 SS_reg = 360！",
       body:
-        "做减法立刻看出直线帮我们消掉了 <span class='term-pill teal'>SS_reg = 400 − 40 = 360</span>！下表还顺手验证了定义公式 <code>Σ(ŷᵢ − Ȳ)² = 144+36+0+36+144 = 360</code>，分毫不差：",
+        "基准总波动是 <code>400</code>，画完直线只剩 <code>40</code>——消失的那 <code>360</code> 去哪了？正是回归线帮我们「解释掉」的 <span class='term-pill teal'>SS_reg = 400 − 40 = 360</span>（用定义公式 <code>Σ(ŷᵢ − Ȳ)² = 144+36+0+36+144 = 360</code> 验证分毫不差）。<strong>所以</strong>，总波动永远拆成两半：<code>SS_tot = SS_reg + SS_res</code>。",
       formula: "SS_tot (400) = SS_reg (360) + SS_res (40)",
-      mount({ stageHost, extraHost }) {
-        stageHost.innerHTML = '<div style="height:28px;border-radius:8px;overflow:hidden;display:flex;font-size:12px;font-weight:700;color:#fff;"><div style="width:90%;background:#0CA678;display:flex;align-items:center;justify-content:center;">SS_reg = 360 (90%)</div><div style="width:10%;background:#E03131;display:flex;align-items:center;justify-content:center;">40</div></div><div class="stat-strip" style="margin-top:8px;"><div class="stat-pill"><span class="k">总波动 SS_tot</span><span class="v">400</span></div><div class="stat-pill good"><span class="k">已解释 SS_reg</span><span class="v">360</span></div><div class="stat-pill warn"><span class="k">未解释 SS_res</span><span class="v">40</span></div></div>';
-        const rows = PTS.map((p) => { const yh = 40 + 6 * p.x, g = yh - 58; return ["#" + p.id, yh, 58, (g >= 0 ? "+" : "") + g, "<strong>" + (g * g) + "</strong>"]; });
-        extraHost.appendChild(makeCalcTable(["同学", "ŷ", "Ȳ", "ŷ − Ȳ", "(ŷ−Ȳ)²"], rows, "验证 Σ(ŷᵢ − Ȳ)² = 144+36+0+36+144 = <strong style='color:#0CA678;'>360</strong>"));
+      mount({ stageHost }) {
+        stageHost.innerHTML = '<div style="height:30px;border-radius:8px;overflow:hidden;display:flex;font-size:12px;font-weight:700;color:#fff;"><div style="width:90%;background:#0CA678;display:flex;align-items:center;justify-content:center;">SS_reg = 360 (90%)</div><div style="width:10%;background:#E03131;display:flex;align-items:center;justify-content:center;">40</div></div><div class="stat-strip" style="margin-top:10px;"><div class="stat-pill"><span class="k">总波动 SS_tot</span><span class="v">400</span></div><div class="stat-pill good"><span class="k">已解释 SS_reg</span><span class="v">360</span></div><div class="stat-pill warn"><span class="k">未解释 SS_res</span><span class="v">40</span></div></div><div class="feedback-box ok" style="margin-top:10px;">公式验证：Σ(ŷᵢ − Ȳ)² = (−12)² + (−6)² + 0² + 6² + 12² = 144 + 36 + 0 + 36 + 144 = <strong>360</strong> ✓</div>';
       },
     },
     {
       badge: "第 7 步 · 认识 R²",
       badgeTone: "teal",
-      title: "R² 的大白话：直线帮我们解释掉了「百分之几」？",
+      title: "用百分比给直线打分：R² = 360 / 400 = 90%",
       body:
-        "直接用刚才算出的数字相除：<span class='term-pill teal'>R² = SS_reg / SS_tot = 360 / 400 = 0.90 (90%)</span>！切换下面两组 5 人数据（两者 Ȳ = 58、SS_tot = 400 完全相同），对比高 R² (90%) 与低 R² (10%)：",
+        "知道了直线解释掉 <code>360</code>、总波动是 <code>400</code>，把两者一除就得到回归最著名的打分尺：<span class='term-pill teal'>R² = 360 / 400 = 0.90 (90%)</span>！切换下面两组 5 人数据（两者 Ȳ = 58、SS_tot = 400 完全相同），亲眼对比 90% 和 10% 的差距：",
       mount({ stageHost, extraHost }) {
-        let high = true;
+        let high = true, showTbl = false;
         const svg = svgEl("svg", { class: "svg-stage" });
         stageHost.appendChild(svg);
-        const toggle = el("div", { className: "toggle-group", style: "margin-top:6px;" });
+        const strip = el("div", { className: "stat-strip" });
+        const toggle = el("div", { className: "toggle-group", style: "margin-top:8px;" });
         const bH = el("button", { className: "toggle-btn active", text: "高 R² (360/400 = 90%)" });
         const bL = el("button", { className: "toggle-btn", text: "低 R² (40/400 = 10%)" });
         toggle.appendChild(bH); toggle.appendChild(bL);
-        const tblHost = el("div");
-        extraHost.appendChild(toggle); extraHost.appendChild(tblHost);
+        const tblBtn = el("button", { className: "btn btn-ghost", style: "margin-top:8px;width:100%;font-size:12px;", text: "展开查看这 5 人的手算明细表" });
+        const tblHost = el("div", { style: "margin-top:6px;display:none;" });
+        extraHost.appendChild(strip); extraHost.appendChild(toggle); extraHost.appendChild(tblBtn); extraHost.appendChild(tblHost);
         function draw() {
-          const pts = high ? PTS : LOW_PTS;
-          const o = high ? OLS : LOW_OLS;
+          const pts = high ? PTS : LOW_PTS, o = high ? OLS : LOW_OLS;
           const { sx, sy, layer } = makePlot(svg, { xDomain: [0, 6], yDomain: [35, 80], xLabel: "复习小时数 (X)", yLabel: "考试成绩 (Y)" });
           layer.appendChild(svgEl("line", { x1: sx(0), y1: sy(58), x2: sx(6), y2: sy(58), stroke: "#8C928C", "stroke-dasharray": "4 3" }));
           layer.appendChild(svgEl("line", { x1: sx(0), y1: sy(o.b0), x2: sx(6), y2: sy(o.b0 + o.b1 * 6), stroke: "#3B5BDB", "stroke-width": 2.6 }));
@@ -237,21 +241,26 @@ export function mountW1Estimation(container, onComplete) {
             layer.appendChild(svgEl("line", { x1: sx(p.x), y1: sy(yh), x2: sx(p.x), y2: sy(p.y), stroke: "#E03131", "stroke-width": 2 }));
             layer.appendChild(svgEl("circle", { cx: sx(p.x), cy: sy(p.y), r: 5.5, fill: "#1F2421" }));
           });
+          strip.innerHTML = "";
+          strip.appendChild(el("div", { className: "stat-pill" }, [el("span", { className: "k", text: "SS_tot" }), el("span", { className: "v", text: "400" })]));
+          strip.appendChild(el("div", { className: "stat-pill good" }, [el("span", { className: "k", text: "SS_reg" }), el("span", { className: "v", text: String(Math.round(o.ssreg)) })]));
+          strip.appendChild(el("div", { className: "stat-pill highlight" }, [el("span", { className: "k", text: "R²" }), el("span", { className: "v", text: Math.round(o.r2 * 100) + "%" })]));
           const rows = pts.map((p) => { const yh = Math.round(o.b0 + o.b1 * p.x), e = p.y - yh; return ["#" + p.id, p.y, yh, (e >= 0 ? "+" : "") + e, e * e]; });
           tblHost.innerHTML = "";
-          tblHost.appendChild(makeCalcTable(["同学", "Y", "ŷ", "e", "e²"], rows, "SS_tot = 400 &nbsp;|&nbsp; SS_res = " + Math.round(o.ssres) + " &nbsp;|&nbsp; R² = " + Math.round(o.ssreg) + "/400 = <strong style='color:#0CA678;'>" + Math.round(o.r2 * 100) + "%</strong>"));
+          tblHost.appendChild(makeCalcTable(["同学", "Y", "ŷ", "e", "e²"], rows, "SS_res = " + Math.round(o.ssres) + " → R² = " + Math.round(o.ssreg) + "/400 = " + Math.round(o.r2 * 100) + "%"));
         }
         bH.onclick = () => { high = true; bH.classList.add("active"); bL.classList.remove("active"); draw(); };
         bL.onclick = () => { high = false; bL.classList.add("active"); bH.classList.remove("active"); draw(); };
+        tblBtn.onclick = () => { showTbl = !showTbl; tblHost.style.display = showTbl ? "block" : "none"; tblBtn.textContent = showTbl ? "收起明细表" : "展开查看这 5 人的手算明细表"; };
         draw();
       },
     },
     {
       badge: "第 8 步 · 为什么 R² 还不够",
       badgeTone: "coral",
-      title: "只有百分比 R² = 90%，你能回答「大概错几分」吗？",
+      title: "光有百分比 R² = 90%，你能回答「大概错几分」吗？",
       body:
-        "看下面两个模型：<strong>两者 R² 都是 90%</strong>，但一个预测考试分数（平均偏 3 分），另一个预测房价（平均偏 30 万欧元）！因为 R² 是无单位百分比，我们还需要一个<strong>带原始单位的「典型误差大小」</strong>。",
+        "我们刚算出了 <code>R² = 90%</code>，看起来很厉害——但如果同学问「拿这条线猜分数，平均会猜偏几分？」，<code>90%</code> 回答不了！看下面两个 <code>R²</code> 都是 90% 的模型，实际误差天差地别。<strong>所以</strong>，除了百分比，我们还需要一把<strong>带原始单位的误差尺子</strong>。",
       mount({ stageHost }) {
         stageHost.innerHTML = '<div class="stat-strip cols-2"><div class="stat-pill highlight"><span class="k">模型 A · 预测成绩</span><span class="v">R² = 90% · 偏 ~3 分</span></div><div class="stat-pill warn"><span class="k">模型 B · 预测房价</span><span class="v">R² = 90% · 偏 ~30 万€</span></div></div>';
       },
@@ -260,7 +269,7 @@ export function mountW1Estimation(container, onComplete) {
       badge: "第 9 步 · 均方误差 MSE",
       title: "第一步想法：把 5 人的平方误差求平均 → MSE",
       body:
-        "刚才第 5 步算出 5 位同学的残差平方和 <code>SS_res = 40</code>。最自然的想法是除以人数 <code>n = 5</code>，算出每人平均平方误差：<span class='term-pill'>MSE = SS_res / n = 40 / 5 = 8.0</span>。<br/>但有个尴尬问题：它的单位是<strong>「平方分 (分²)」</strong>——没人会说「我预测错了 8 平方分」！",
+        "既然要量「平均每人偏多少」，最自然的做法就是把第 5 步算好的 <code>SS_res = 40</code> 除以人数 <code>n = 5</code>，得到 <span class='term-pill'>MSE = 40 / 5 = 8.0</span>。<strong>但问题是</strong>：因为残差平方过，它的单位变成了别扭的<strong>「平方分 (分²)」</strong>！",
       formula: "MSE = SS_res / n = 40 / 5 = 8.0 （单位：分²）",
       mount({ stageHost }) {
         stageHost.innerHTML = '<div class="stat-strip cols-2"><div class="stat-pill"><span class="k">总平方误差 SS_res</span><span class="v">40 分² (5 人)</span></div><div class="stat-pill warn"><span class="k">均方误差 MSE = 40/5</span><span class="v">8.0 分² (单位别扭!)</span></div></div>';
@@ -271,7 +280,7 @@ export function mountW1Estimation(container, onComplete) {
       badgeTone: "teal",
       title: "给 8.0 分² 开平方根，终于变回「几分」！",
       body:
-        "把 <code>MSE = 8.0 分²</code> 开平方根，单位立刻从「分²」变回<strong>「分」</strong>：<code>√8.0 ≈ 2.83 分</code>！<br/>大白话就是：在这 5 位同学身上，我们的回归直线平均大概偏了 <strong>2.83 分</strong>。不过，统计学上还有最后一步精修……",
+        "既然 <code>MSE = 8.0</code> 的毛病是带着平方单位，解药立刻就能想到——直接开平方根！<code>√8.0 ≈ 2.83 分</code>，单位瞬间变回熟悉的「分」。<strong>所以</strong>，在这 5 位同学身上，回归线平均大概偏了 2.83 分——不过统计学上还要修正一个小偏差……",
       formula: "√MSE = √8.0 ≈ 2.83 分 （回到 Y 的原始单位！）",
       mount({ stageHost }) {
         stageHost.innerHTML = '<div class="stat-strip cols-2"><div class="stat-pill"><span class="k">平方单位 MSE</span><span class="v">8.0 分²</span></div><div class="stat-pill good"><span class="k">开根号 √MSE</span><span class="v">≈ 2.83 分</span></div></div>';
@@ -282,15 +291,15 @@ export function mountW1Estimation(container, onComplete) {
       badgeTone: "coral",
       title: "为什么正式报告除以 n − 2 而不是 n？认识 RSE！",
       body:
-        "想想只有 <strong>2 个点</strong>时（看图）：一条直线能 100% 穿过它们，残差永远是 0——因为我们用数据估了 <strong>2 个参数 (截距 b₀ 和斜率 b₁)</strong>，花掉了 2 份信息！<br/>所以 5 位同学只剩 <span class='term-pill'>df = n − 2 = 3</span> 份自由度来诚实衡量误差 → <span class='term-pill coral'>RSE = √(40 / 3) ≈ 3.65 分</span>（比 √MSE = 2.83 更诚实不乐观）。",
+        "为什么 <code>√(40/5) = 2.83 分</code> 还是略偏乐观？看图想想只有 <strong>2 个点</strong>时：一条直线必完美穿过它们、残差恒为 0，因为估 <strong>2 个参数 (b₀, b₁)</strong> 花掉了 2 份信息！<strong>所以</strong>，5 位同学只剩 <span class='term-pill'>df = n − 2 = 3</span> 份自由度，正式报告用 <span class='term-pill coral'>RSE = √(40 / 3) ≈ 3.65 分</span>。",
       formula: "RSE = √(SS_res / (n − 2)) = √(40 / 3) ≈ 3.65 分",
       mount({ stageHost, extraHost }) {
-        const svg = svgEl("svg", { class: "svg-stage", viewBox: "0 0 360 115" });
-        svg.appendChild(svgEl("line", { x1: 30, y1: 88, x2: 330, y2: 26, stroke: "#3B5BDB", "stroke-width": 2.4 }));
-        svg.appendChild(svgEl("circle", { cx: 95, cy: 74.5, r: 6.5, fill: "#E03131" }));
-        svg.appendChild(svgEl("circle", { cx: 265, cy: 39.5, r: 6.5, fill: "#E03131" }));
-        const lb = svgEl("text", { x: 180, y: 105, "text-anchor": "middle", fill: "#5F6660", "font-size": 11 });
-        lb.textContent = "只有 n = 2 个点时直线必完美穿过，残差恒为 0 → 没剩自由度估误差 (df = 2−2 = 0)";
+        const svg = svgEl("svg", { class: "svg-stage", viewBox: "0 0 360 110" });
+        svg.appendChild(svgEl("line", { x1: 30, y1: 84, x2: 330, y2: 24, stroke: "#3B5BDB", "stroke-width": 2.4 }));
+        svg.appendChild(svgEl("circle", { cx: 95, cy: 71, r: 6.5, fill: "#E03131" }));
+        svg.appendChild(svgEl("circle", { cx: 265, cy: 37, r: 6.5, fill: "#E03131" }));
+        const lb = svgEl("text", { x: 180, y: 101, "text-anchor": "middle", fill: "#5F6660", "font-size": 10.5 });
+        lb.textContent = "n = 2 个点时直线必完美穿过，残差恒为 0 → 没剩自由度估误差 (df = 2−2 = 0)";
         svg.appendChild(lb);
         stageHost.appendChild(svg);
         extraHost.innerHTML = '<div class="stat-strip cols-2"><div class="stat-pill"><span class="k">√MSE = √(40/5)</span><span class="v">2.83 分 (偏乐观)</span></div><div class="stat-pill highlight"><span class="k">RSE = √(40/3)</span><span class="v">3.65 分 (诚实无偏)</span></div></div>';
@@ -299,9 +308,9 @@ export function mountW1Estimation(container, onComplete) {
     {
       badge: "第 12 步 · 预告 R 输出",
       badgeTone: "teal",
-      title: "考场 R 输出表里，RSE 和 R² 长这样！",
+      title: "考场 R 输出表里，RSE 和 R² 就长这样！",
       body:
-        "下面就是把我们这 <strong>5 位同学</strong>喂给 R 跑 <code>summary(lm(Y ~ X))</code> 时最底部的两行——你会发现每个数字都和你刚才手算的一模一样！（下一关 1.3 我们会在真实 93 辆车数据上读完整 R 表。）",
+        "刚才你亲手算出的 <code>RSE = 3.65</code>、<code>df = 3</code> 和 <code>R² = 0.90</code>，放到 R 的 <code>summary(lm)</code> 表格里长什么样？就是下面这两行一模一样的数字！<strong>所以</strong>，下一节 1.3 你在真实 93 辆车 R 表里看到它们时，就能一眼认出每个数字的来历。",
       mount({ stageHost }) {
         stageHost.innerHTML = '<div class="r-output" style="font-size:12px;"><div>Residual standard error: <strong style="color:#63E6BE;">3.651</strong> on <strong style="color:#63E6BE;">3</strong> degrees of freedom</div><div>Multiple R-squared: <strong style="color:#63E6BE;">0.9000</strong></div></div>';
       },
@@ -309,9 +318,9 @@ export function mountW1Estimation(container, onComplete) {
     {
       badge: "第 13 步 · R² 陷阱一",
       badgeTone: "coral",
-      title: "高 R² 陷阱一：R² 再高，也不能证明因果！",
+      title: "学会算 R² 后，千万别掉进第一个坑：高 R² ≠ 因果！",
       body:
-        "假设某虚构研究用 R 拿「冰淇淋销量 (X)」预测「溺水人数 (Y)」，算出 <code>R² = 0.85</code> 非常高！难道是吃冰淇淋害人溺水？背后藏着第三个变量<strong>「夏天高温」</strong>同时推高了两者。<strong>高 R² ≠ 因果！</strong>",
+        "既然 <code>R²</code> 这么好用，很多新手一看到 <code>R² = 0.85</code> 就忍不住下因果结论——慢着！假设某虚构研究用 R 拿「冰淇淋销量 (X)」预测「溺水人数 (Y)」算出 <code>R² = 0.85</code>，背后其实是<strong>「夏天高温」</strong>同时推高了两者。<strong>所以</strong>，高 R² 只说明一起变动，绝不证明因果。",
       mount({ stageHost }) {
         const svg = svgEl("svg", { class: "svg-stage", viewBox: "0 0 360 155" });
         svg.appendChild(svgEl("rect", { x: 115, y: 12, width: 130, height: 34, rx: 10, fill: "#FFF4E6", stroke: "#E8590C", "stroke-width": 1.8 }));
@@ -330,9 +339,9 @@ export function mountW1Estimation(container, onComplete) {
     {
       badge: "第 14 步 · R² 陷阱二",
       badgeTone: "coral",
-      title: "高 R² 陷阱二：R² 很高，也不代表关系真的是直线！",
+      title: "第二个隐蔽坑：R² 很高，也不代表关系真的是直线！",
       body:
-        "看下面这组明显<strong>弯曲的弧线数据</strong>：强行套上一条蓝色直线，代码实时算出的 <strong>R² 居然高达 " + CURVE_OLS.r2.toFixed(2) + "</strong>！但两边都在直线下方、中间都在直线上方。<strong>高 R² 不能保证线性成立，必须画图！</strong>",
+        "除了不能推因果，高 <code>R²</code> 还有第二个常见陷阱：看下面这组明显<strong>弯曲的弧线数据</strong>，强行套上一条蓝色直线，代码实时算出的 <strong>R² 居然高达 " + CURVE_OLS.r2.toFixed(2) + "</strong>！<strong>所以</strong>，永远不能只看 R² 数字，必须画图检查线性是否成立。",
       mount({ stageHost }) {
         const svg = svgEl("svg", { class: "svg-stage" });
         const { sx, sy, layer } = makePlot(svg, { xDomain: [0, 9], yDomain: [0, 72], xLabel: "X", yLabel: "Y (明显弯曲！)" });
@@ -344,7 +353,7 @@ export function mountW1Estimation(container, onComplete) {
     {
       badge: "第 15 步 · 过关小测",
       badgeTone: "amber",
-      title: "检验刚才学到的：R² 的两大必考陷阱",
+      title: "把两条 R² 铁律放到考场题里检验一下",
       body: "某虚构研究用「冰淇淋销量 X」预测「溺水人数 Y」的简单线性回归得到 <code>R² = 0.85</code>。以下哪项判断是<strong>正确</strong>的？",
       requireUnlock: true,
       mount({ stageHost, extraHost, unlock }) {
@@ -357,7 +366,7 @@ export function mountW1Estimation(container, onComplete) {
               "C. 说明模型没有残差，每个点都精准落在回归线上。",
             ],
             correctIndex: 1,
-            okText: "<strong>太稳了！</strong> 这两条陷阱在期末和 Quiz 1 里反复考，现在你完全不会上当了！",
+            okText: "<strong>太稳了！</strong> 下一节我们来看看：既然样本斜率只是抽样估计，怎么判断它是不是纯属巧合？",
             badText: "回顾第 13–14 步：高 R² 只说明方差解释比例高，绝不证明因果，也不能保证线性假设！",
             onPass: unlock,
           })

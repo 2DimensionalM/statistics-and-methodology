@@ -69,7 +69,7 @@ export function mountW3Variance(container, onComplete) {
       badgeTone: "teal",
       title: "增量 ΔF 检验 anova(m1, m2)：新加的一组变量值不值？",
       body:
-        "看下面 <strong>R 软件输出的 <code>anova(m1, m2)</code> 表</strong>（<code>m1</code> 仅含 Age，<code>m2</code> 新增 BMI+Chol）：ΔRSS = 14200−11800 = 2400，Δdf = 2，所以 <code>F = (2400/2) ÷ (11800/96) = 9.76</code>！<br/><strong>两条铁律：</strong>① <code>m1</code> 必须<strong>严格嵌套 (Nested)</strong> 在 <code>m2</code> 里（小模型的变量是大小模型的真子集），且用<strong>完全相同的样本行</strong>；② ΔF 检验的是「新加的整组变量<strong>联合起来</strong>是否显著降低残差 RSS（提高 R²）」。",
+        "既然 Adjusted R² 只能看趋势、整体 F 只检整个模型，那「往小模型里新加一组变量到底值不值」该用什么精确检验？看下面 <strong>R 软件输出的 <code>anova(m1, m2)</code> 表</strong>（<code>m1</code> 仅含 Age，<code>m2</code> 新增 BMI+Chol）：ΔRSS = 14200−11800 = 2400，Δdf = 2，所以 <code>F = (2400/2) ÷ (11800/96) = 9.76</code>！<br/><strong>两条铁律：</strong>① <code>m1</code> 必须<strong>严格嵌套 (Nested)</strong> 在 <code>m2</code> 里（小模型的变量是大小模型的真子集），且用<strong>完全相同的样本行</strong>；② ΔF 检验的是「新加的整组变量<strong>联合起来</strong>是否显著降低残差 RSS（提高 R²）」。",
       mount({ stageHost }) {
         stageHost.innerHTML = `
           <div class="r-output">

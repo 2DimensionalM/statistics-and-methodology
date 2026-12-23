@@ -47,7 +47,7 @@ export function mountW4Cv(container, onComplete) {
       badgeTone: "coral",
       title: "为什么「选模型」和「报最终成绩」绝不能用同一份数据？",
       body:
-        "如果你在验证/CV 集上比了 20 个模型并挑出分数最低的冠军，这个冠军之所以赢，部分是因为它刚好在<strong>这份验证数据上运气好</strong>！如果直接拿验证分数当最终泛化成绩，就会<strong>偏乐观（低估真实误差）</strong>。<br/>正确做法是<strong>三分法 (Three-way split)</strong>：<strong>训练集+验证/CV</strong> 只用来训练和选模型；留出一份从头到尾都没碰过的 <strong>Final Test Set</strong>，最后只评一次用来报成绩！",
+        "学会用 K-Fold CV 挑出误差最低的模型后，一个很容易踩的坑来了：如果你在 CV 集上比了 20 个模型并挑出分数最低的冠军，这个冠军之所以赢，部分是因为它刚好在<strong>这份验证数据上运气好</strong>！如果直接拿验证分数当最终泛化成绩，就会<strong>偏乐观（低估真实误差）</strong>。<br/>正确做法是<strong>三分法 (Three-way split)</strong>：<strong>训练集+验证/CV</strong> 只用来训练和选模型；留出一份从头到尾都没碰过的 <strong>Final Test Set</strong>，最后只评一次用来报成绩！",
       mount({ stageHost }) {
         stageHost.innerHTML = `
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;">

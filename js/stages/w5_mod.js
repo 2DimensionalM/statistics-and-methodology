@@ -41,7 +41,7 @@ export function mountW5Mod(container, onComplete) {
       badgeTone: "coral",
       title: "交互模型里的 b₁ 是「条件效应」，不是全局主效应！",
       body:
-        "在 <code>Y = b₀ + b₁X + b₂Z + b₃(X·Z)</code> 中，只有令 <strong>Z = 0</strong> 时，<code>b₃(X·Z)</code> 才消失！<br/>所以 <strong>b₁ 仅仅代表「当 Z = 0 时」X 的斜率</strong>（<span class='term-pill coral'>Conditional Effect</span>，绝不是全局偏回归系数！对 Z 中心化就能让 b₁ 变成 Z 在样本均值处的斜率）。",
+        "刚才你亲手拖动 Z 把直线拧转了——这会立刻改变我们对主效应 <code>b₁</code> 的理解！在 <code>Y = b₀ + b₁X + b₂Z + b₃(X·Z)</code> 中，只有令 <strong>Z = 0</strong> 时，<code>b₃(X·Z)</code> 才消失！<br/>所以 <strong>b₁ 仅仅代表「当 Z = 0 时」X 的斜率</strong>（<span class='term-pill coral'>Conditional Effect</span>，绝不是全局偏回归系数！对 Z 中心化就能让 b₁ 变成 Z 在样本均值处的斜率）。",
       formula: "令 Z = 0 → ŷ = b₀ + b₁X （所以 b₁ 只在 Z = 0 时成立！）",
       mount({ stageHost }) {
         stageHost.innerHTML = `
@@ -57,7 +57,7 @@ export function mountW5Mod(container, onComplete) {
       badgeTone: "teal",
       title: "带控制变量 W 的调节方程：哪个系数衡量调节效应？",
       body:
-        "考试常让你根据文字描述选方程：如果要检验「<strong>控制协变量 W 后</strong>，Z 是否调节 X → Y」，模型必须写齐主效应、协变量和乘积项：<code>Y = b₀ + b₁X + b₂Z + b₃W + b₄(X·Z)</code>，<strong>只有乘积项系数 b₄ 衡量调节效应</strong>！",
+        "理解了交互项里 <code>b₁</code> 的条件含义后，再看怎么把带控制变量的调节问题写成方程：如果要检验「<strong>控制协变量 W 后</strong>，Z 是否调节 X → Y」，模型必须写齐主效应、协变量和乘积项：<code>Y = b₀ + b₁X + b₂Z + b₃W + b₄(X·Z)</code>，<strong>只有乘积项系数 b₄ 衡量调节效应</strong>！",
       mount({ stageHost }) {
         stageHost.innerHTML = `
           <div class="formula-box" style="margin:0;font-size:12.5px;">Y = b₀ + b₁X + b₂Z + b₃W + <strong style="color:#E8590C;">b₄(X·Z)</strong></div>

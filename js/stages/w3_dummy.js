@@ -48,14 +48,14 @@ export function mountW3Dummy(container, onComplete) {
       badgeTone: "teal",
       title: "考试填空题套路：把 0 和 1 代回方程算预测值！",
       body:
-        "期末模拟卷常给一段 <strong>R 软件输出的</strong>混合 Dummy 与连续变量方程（例如 <code>ŷ = 5.60 + 0.85·D_Eng − 1.30·D_Mkt + 0.20·Exp</code>，参考组是 Sales）。算 <strong>Marketing 组（Exp = 0 或控制工龄时截距）</strong>的预测值：只需把 <strong>D_Mkt = 1，其他所有 Dummy = 0</strong> 代入 → <code>5.60 + 0 − 1.30 = 4.30</code>！",
+        "理解了 G − 1 原则后，下一步就是把 0 和 1 代回方程算预测值！看一段 <strong>R 软件输出的</strong>混合方程（例如 <code>ŷ = 6.20 + 0.90·D_Eng − 1.10·D_Mkt + 0.25·Exp</code>，参考组是 Sales）。算 <strong>Marketing 组（Exp = 0 或控制工龄时截距）</strong>的预测值：只需把 <strong>D_Mkt = 1，其他所有 Dummy = 0</strong> 代入 → <code>6.20 + 0 − 1.10 = 5.10</code>！",
       mount({ stageHost }) {
         stageHost.innerHTML = `
-          <div class="formula-box" style="margin:0;font-size:12.5px;">ŷ = 5.60 + 0.85·D_Eng − 1.30·D_Mkt + 0.20·Exp</div>
+          <div class="formula-box" style="margin:0;font-size:12.5px;">ŷ = 6.20 + 0.90·D_Eng − 1.10·D_Mkt + 0.25·Exp</div>
           <div class="stat-strip" style="margin-top:8px;">
-            <div class="stat-pill"><span class="k">Sales (参考组)</span><span class="v">5.60</span></div>
-            <div class="stat-pill good"><span class="k">Engineering</span><span class="v">5.60+0.85=6.45</span></div>
-            <div class="stat-pill warn"><span class="k">Marketing</span><span class="v">5.60−1.30=4.30</span></div>
+            <div class="stat-pill"><span class="k">Sales (参考组)</span><span class="v">6.20</span></div>
+            <div class="stat-pill good"><span class="k">Engineering</span><span class="v">5.60+0.85=7.10</span></div>
+            <div class="stat-pill warn"><span class="k">Marketing</span><span class="v">5.60−1.30=5.10</span></div>
           </div>
         `;
       },
@@ -65,7 +65,7 @@ export function mountW3Dummy(container, onComplete) {
       badgeTone: "coral",
       title: "检验分类变量整体是否显著：看这 3 种情况！",
       body:
-        "这是 Week 3 最常考的决策表：<br/>1. <strong>只有 2 组</strong>（只有 1 个 dummy）：直接看这 1 列的 <strong>t 检验 p 值</strong>。<br/>2. <strong>3 组以上，且它是模型里唯一变量</strong>：直接看最底部的<strong>整体 Omnibus F 检验</strong>。<br/>3. <strong>3 组以上，且模型里还有其他变量</strong>：<strong>绝不能只看某 1 个 dummy 的 p 值</strong>！必须把整组 G−1 个 dummy 一起拿掉，跑嵌套 <span class='term-pill teal'>anova(m_reduced, m_full)</span>！",
+        "会算每组预测值之后，最后一个问题：怎么检验一个分类变量「整体上」到底显不显著？按情况看这张决策表：<br/>1. <strong>只有 2 组</strong>（只有 1 个 dummy）：直接看这 1 列的 <strong>t 检验 p 值</strong>。<br/>2. <strong>3 组以上，且它是模型里唯一变量</strong>：直接看最底部的<strong>整体 Omnibus F 检验</strong>。<br/>3. <strong>3 组以上，且模型里还有其他变量</strong>：<strong>绝不能只看某 1 个 dummy 的 p 值</strong>！必须把整组 G−1 个 dummy 一起拿掉，跑嵌套 <span class='term-pill teal'>anova(m_reduced, m_full)</span>！",
       mount({ stageHost }) {
         stageHost.innerHTML = `
           <table style="width:100%;border-collapse:collapse;font-size:12.5px;">

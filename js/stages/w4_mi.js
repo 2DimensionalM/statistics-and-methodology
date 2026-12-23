@@ -32,7 +32,7 @@ export function mountW4Mi(container, onComplete) {
       badgeTone: "teal",
       title: "Impute → Analyze → Pool：绝不把 m 份原始表平均成 1 张！",
       body:
-        "如果用 <strong>m = 15</strong> 份多重插补，我们就要在 15 份数据上<strong>分别拟合 15 个回归模型</strong>（绝不能先把 15 张表按格求平均合成 1 张表再建模——那样就丢失了各份之间的差异，退化成单次插补！）。预测和交叉验证也是同样道理：<strong>分别算完，最后才合并 (Pool Late)</strong>！",
+        "既然单次插补会丢掉不确定性，多重插补会生成 m 份完整表——那接下来该怎么建模？如果用 <strong>m = 15</strong> 份多重插补，我们就要在 15 份数据上<strong>分别拟合 15 个回归模型</strong>（绝不能先把 15 张表按格求平均合成 1 张表再建模——那样就丢失了各份之间的差异，退化成单次插补！）。预测和交叉验证也是同样道理：<strong>分别算完，最后才合并 (Pool Late)</strong>！",
       mount({ stageHost }) {
         stageHost.innerHTML = `
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;">
@@ -56,7 +56,7 @@ export function mountW4Mi(container, onComplete) {
       badge: "第 3 步 · Rubin 合并与 FMI",
       title: "Rubin's Rules 怎么合？以及什么时候报告 FMI？",
       body:
-        "最后一步合并遵循 <strong>Rubin's Rules</strong>：<br/>• <strong>合并系数 Q̄</strong> = m 个斜率的平均值。<br/>• <strong>总方差 T</strong> = <strong>Ū (组内平均方差)</strong> + (1 + 1/m)·<strong>B (组间方差，即 m 份结果彼此差多少)</strong>。组间方差 <strong>B 越小越好</strong>（说明缺失带来的额外不确定性小）。<br/>• <strong>FMI (缺失信息比例)</strong>：衡量缺失造成的方差占比——考试必记：<strong>总是在处理完缺失数据并拟合模型之后报告 FMI！</strong>",
+        "15 个模型各自算出了 15 组系数和方差后，怎么把它们合回一张最终结果表？最后一步遵循 <strong>Rubin's Rules</strong>：<br/>• <strong>合并系数 Q̄</strong> = m 个斜率的平均值。<br/>• <strong>总方差 T</strong> = <strong>Ū (组内平均方差)</strong> + (1 + 1/m)·<strong>B (组间方差，即 m 份结果彼此差多少)</strong>。组间方差 <strong>B 越小越好</strong>（说明缺失带来的额外不确定性小）。<br/>• <strong>FMI (缺失信息比例)</strong>：衡量缺失造成的方差占比——考试必记：<strong>总是在处理完缺失数据并拟合模型之后报告 FMI！</strong>",
       formula: "例(m=2): Q̂=[4,6]→Q̄=5, Ū=1, B=2 → T = 1 + (1+1/2)×2 = 4.0（B 越小越好）",
       mount({ stageHost }) {
         stageHost.innerHTML = `

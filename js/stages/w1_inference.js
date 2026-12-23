@@ -19,7 +19,7 @@ export function mountW1Inference(container, onComplete) {
       badge: "第 1 步 · 抽样波动与 SE",
       title: "就算总体根本没关系，抽一批样本也会歪出斜率",
       body:
-        "假设真实世界里，X 和 Y <strong>完全没有线性关系</strong>（零假设 <span class='term-pill'>H₀: β₁ = 0</span>，灰色虚线是平的）。点下面按钮「换一批样本」，你会发现每次算出的样本斜率都不完全是 0！这些随机斜率的波动幅度，就叫<strong>标准误</strong> <span class='term-pill teal'>Standard Error (SE)</span>。",
+        "上一节我们用样本算出了斜率，但如果换一批同学抽样，斜率还会一模一样吗？假设真实世界里，X 和 Y <strong>完全没有线性关系</strong>（零假设 <span class='term-pill'>H₀: β₁ = 0</span>，灰色虚线是平的）。点下面按钮「换一批样本」，你会发现每次算出的样本斜率都不完全是 0！这些随机斜率的波动幅度，就叫<strong>标准误</strong> <span class='term-pill teal'>Standard Error (SE)</span>。",
       mount({ stageHost, extraHost }) {
         const xs = [1, 2, 3, 4, 5, 6, 7, 8];
         const slopes = [];
@@ -66,7 +66,7 @@ export function mountW1Inference(container, onComplete) {
       badgeTone: "coral",
       title: "信噪比 t 值：样本斜率离假设值有「几个 SE」？",
       body:
-        "光看斜率大小不够（比如斜率 = 4，但如果波动 SE = 5，那 4 根本不算远）。所以我们先减再除：<span class='term-pill'>t = (β̂₁ − β₁,₀) / SE</span>。平时检验无关系时 β₁,₀ = 0，但考试也可能让你检验非零值（如检验 H₀: β₁ = −1，样本斜率 −3、SE = 0.5 → t = (−3 − (−1))/0.5 = <strong>−4</strong>）！",
+        "刚才知道了抽样波动幅度叫 SE——那怎么把「斜率有多大」和「波动 SE 有多大」合并成一把标准尺子？光看斜率不够（比如斜率 = 4，但如果 SE = 5，那 4 根本不算远）。所以我们先减再除：<span class='term-pill'>t = (β̂₁ − β₁,₀) / SE</span>。平时检验无关系时 β₁,₀ = 0，但考试也可能让你检验非零值（如检验 H₀: β₁ = −1，样本斜率 −3、SE = 0.5 → t = (−3 − (−1))/0.5 = <strong>−4</strong>）！",
       formula: "t = (β̂₁ − β₁,₀) / SE(β̂₁) &nbsp;（常用 β₁,₀ = 0 时即 Estimate / Std. Error）",
       mount({ stageHost, extraHost }) {
         let est = 2.4, se = 1.0;
@@ -189,7 +189,7 @@ export function mountW1Inference(container, onComplete) {
       badgeTone: "teal",
       title: "95% CI 与 p 值的考场黄金等价关系",
       body:
-        "除了问「斜率是不是 0」，我们用 <span class='term-pill teal'>95% CI = β̂₁ ± t* · SE(β̂₁)</span> 报告斜率的估计范围（置信度越高如 99% CI，区间就<strong>越宽</strong>）。拖动滑块看红虚线 <strong>0</strong>：<strong>0 落在 95% CI 之外 ⇔ 双侧检验 p &lt; 0.05（拒绝 H₀）</strong>！<br/>注：95% 指的是<strong>重复抽样构造区间的方法长期覆盖率</strong>，不是当前这一个固定区间包含真值的概率。",
+        "双侧 p 值只回答「能不能拒绝 0」，却没告诉我们真实斜率大概落在哪一段。<strong>所以</strong>，我们用 <span class='term-pill teal'>95% CI = β̂₁ ± t* · SE(β̂₁)</span> 报告斜率的估计范围（置信度越高如 99% CI，区间就<strong>越宽</strong>）。拖动滑块看红虚线 <strong>0</strong>：<strong>0 落在 95% CI 之外 ⇔ 双侧检验 p &lt; 0.05（拒绝 H₀）</strong>！<br/>注：95% 指的是<strong>重复抽样构造区间的方法长期覆盖率</strong>，不是当前这一个固定区间包含真值的概率。",
       mount({ stageHost, extraHost }) {
         let est = 1.6, se = 0.65;
         const tStar = 1.99;

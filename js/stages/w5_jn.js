@@ -71,7 +71,7 @@ export function mountW5Jn(container, onComplete) {
       badgeTone: "coral",
       title: "分清「显著性边界」与「效应零点」",
       body:
-        "第 1 步图的简单斜率公式是 <code>f(Z) = 0.40 + 0.50·Z</code>：令它等于 0 算出<strong>效应零点 Z = −0.80</strong>；而<strong>显著性边界</strong>是 95% 置信带边缘碰 0 的点（<code>Z = 0.16</code> 与 <code>−2.25</code>）。当 <code>Z = 0</code> 时 <code>f(0) = +0.40</code>，但 <code>SE = √0.06 ≈ 0.245</code> → <code>95% CI = [−0.09, +0.89]</code> 仍跨过 0，所以不显著！",
+        "刚才拖动滑块时你会发现：有些 Z 下斜率明明不是 0，却显示「不显著」——为什么？第 1 步图的简单斜率公式是 <code>f(Z) = 0.40 + 0.50·Z</code>：令它等于 0 算出<strong>效应零点 Z = −0.80</strong>；而<strong>显著性边界</strong>是 95% 置信带边缘碰 0 的点（<code>Z = 0.16</code> 与 <code>−2.25</code>）。当 <code>Z = 0</code> 时 <code>f(0) = +0.40</code>，但 <code>SE = √0.06 ≈ 0.245</code> → <code>95% CI = [−0.09, +0.89]</code> 仍跨过 0，所以不显著！",
       mount({ stageHost }) {
         stageHost.innerHTML = `
           <div class="stat-strip cols-2">

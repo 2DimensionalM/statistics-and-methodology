@@ -75,7 +75,7 @@ export function mountW2Missing(container, onComplete) {
       badgeTone: "teal",
       title: "看懂 R 的 mice::md.pattern() 矩阵：哪个数是完整样本数？",
       body:
-        "下面是一份 <strong>R 软件在真实数据（共 N = 2724+19+17 = 2760 人）上输出的</strong> <code>md.pattern(data)</code> 矩阵：中间的 <strong>1 = 有值、0 = 缺失</strong>；<strong>最左列</strong>是每种组合有多少人；<strong>最右列</strong>是该组合缺了几列。所以<strong>第一行全是 1（最右为 0）</strong>对应的最左数字，就是<strong>完整样本数 (Complete Cases)</strong>！",
+        "刚才用手算了 4 人的两两覆盖率；真实数据动辄几百上千人，R 会用 <code>md.pattern(data)</code> 帮我们汇总。下面是一份 <strong>R 软件输出示例（共 N = 420+38+22 = 480 人）</strong>：中间的 <strong>1 = 有值、0 = 缺失</strong>；<strong>最左列</strong>是每种组合有多少人；<strong>最右列</strong>是该组合缺了几列。所以<strong>第一行全是 1（最右为 0）</strong>对应的最左数字，就是<strong>完整样本数 (Complete Cases)</strong>！",
       mount({ stageHost }) {
         stageHost.innerHTML = `
           <div class="r-output">
@@ -83,13 +83,13 @@ export function mountW2Missing(container, onComplete) {
             <table>
               <thead><tr><th>人数(左)</th><th>A1</th><th>C1</th><th>N1</th><th>E1</th><th>缺几列(右)</th></tr></thead>
               <tbody>
-                <tr style="background:rgba(12,166,120,0.22);"><td style="color:#63E6BE;font-weight:700;">2724</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td></tr>
-                <tr><td>19</td><td>1</td><td>1</td><td>1</td><td>0</td><td>1</td></tr>
-                <tr><td>17</td><td>1</td><td>1</td><td>0</td><td>1</td><td>1</td></tr>
+                <tr style="background:rgba(12,166,120,0.22);"><td style="color:#63E6BE;font-weight:700;">420</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td></tr>
+                <tr><td>38</td><td>1</td><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+                <tr><td>22</td><td>1</td><td>1</td><td>0</td><td>1</td><td>1</td></tr>
                 <tr><td>4</td><td>1</td><td>1</td><td>0</td><td>0</td><td>2</td></tr>
               </tbody>
             </table>
-            <div style="margin-top:6px;color:#63E6BE;">→ 第一行全为 1，最左列 <strong>2724</strong> 就是完整无缺失的样本人数！</div>
+            <div style="margin-top:6px;color:#63E6BE;">→ 第一行全为 1，最左列 <strong>420</strong> 就是完整无缺失的样本人数！</div>
           </div>
         `;
       },

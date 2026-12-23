@@ -109,7 +109,7 @@ export function mountW4Pred(container, onComplete) {
       badgeTone: "coral",
       title: "拿中心化模型预测新样本：千万别直接代原始值！",
       body:
-        "假设 R 在训练集（均值 <code>Agē = 50</code>）上拟合出 <code>ŷ = 120 + 0.8·Age_c</code>，现在来了位 <strong>60 岁</strong>的新病人，必须先把他转换成 <strong>Age_c = 60 − 50 = 10</strong> 再代入！直接把 60 代进去会错得离谱！",
+        "知道用 Test MSE 评判新样本预测后，实操里还有个经典坑：假设 R 在训练集（均值 <code>Agē = 50</code>）上拟合出 <code>ŷ = 120 + 0.8·Age_c</code>，现在来了位 <strong>60 岁</strong>的新病人，必须先把他转换成 <strong>Age_c = 60 − 50 = 10</strong> 再代入！直接把 60 代进去会错得离谱！",
       formula: "新病人 Age = 60 → Age_c = 60 − 50 = 10 → ŷ = 120 + 0.8 × 10 = 128",
       mount({ stageHost }) {
         stageHost.innerHTML = `
