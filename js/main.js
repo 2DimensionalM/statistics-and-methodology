@@ -384,7 +384,7 @@ function setRoute(route, opts = {}) {
   backLabel.textContent = t(chapter.label);
   btnBack.onclick = () => setRoute(chapter.id);
   topTitle.textContent = stage.num + " " + t(stage.name);
-  setActiveStageContext(stage.id, !!progress[stage.id]);
+  setActiveStageContext(stage.id, !!loadProgress()[stage.id]);
   if (preserveStep && savedStep !== null) setPendingStepIdx(savedStep);
   currentCleanup = stage.mount(
     viewEl,
