@@ -411,7 +411,7 @@ export function mountW1Estimation(container, onComplete) {
       badge: t("Step 6 · R² (Goodness of Fit)", "第 6 步 · R² 拟合优度"),
       title: t("R²: what share of total variation did the line explain?", "R²：解释掉的波动，占总波动的几成？"),
       body:
-        t("The line explained 360 out of 400, so it is natural to express that as a percentage: <strong>the share of total variation explained by the line</strong>. That ratio is <span class='term-pill'>R² = SS_reg / SS_tot = 1 − SS_res / SS_tot</span>. For our 5 students, <strong>R² = 360 / 400 = 0.90 (90%)</strong>. Toggle below to compare tight vs noisy data.", "总波动 400 里被直线解释掉了 360，很自然就想换算成一个比例：<strong>「解释掉的占总波动的百分之多少」</strong>。这就是决定系数 <span class='term-pill'>R² = SS_reg / SS_tot = 1 − SS_res / SS_tot</span>。在我们 5 位同学里，<strong>R² = 360 / 400 = 0.90（90%）</strong>。点下面按钮对比紧贴与松散的散点，感受高低 R² 的差别。"),
+        t("<span class='r2-lead'>The line explained 360 out of 400</span>, so it is natural to express that as a percentage: <strong>the share of total variation explained by the line</strong>. That ratio is <span class='term-pill'>R² = SS_reg / SS_tot = 1 − SS_res / SS_tot</span>. <span class='r2-live'>For our 5 students, <strong>R² = 360 / 400 = 0.90 (90%)</strong>.</span> Toggle below to compare tight vs noisy data.", "<span class='r2-lead'>总波动 400 里被直线解释掉了 360</span>，很自然就想换算成一个比例：<strong>「解释掉的占总波动的百分之多少」</strong>。这就是决定系数 <span class='term-pill'>R² = SS_reg / SS_tot = 1 − SS_res / SS_tot</span>。<span class='r2-live'>在我们 5 位同学里，<strong>R² = 360 / 400 = 0.90（90%）</strong>。</span>点下面按钮对比紧贴与松散的散点，感受高低 R² 的差别。"),
       formula: "R² = SS_reg / SS_tot = 360 / 400 = 0.90 (90%)",
       mount({ stageHost, extraHost }) {
         let noisy = false;
@@ -460,6 +460,18 @@ export function mountW1Estimation(container, onComplete) {
           const lbl = svgEl("text", { x: sx(0.2), y: sy(o.meanY) - 5, fill: "#5F6660", "font-size": 10 });
           lbl.textContent = t(`Baseline Ȳ = ${o.meanY.toFixed(0)}`, `基准线 Ȳ = ${o.meanY.toFixed(0)}`);
           layer.appendChild(lbl);
+
+          const tot = o.sstot.toFixed(0), res = o.ssres.toFixed(0), reg = (o.sstot - o.ssres).toFixed(0);
+          const r2s = o.r2.toFixed(2), pct = (o.r2 * 100).toFixed(0);
+          const card = extraHost.parentElement || document;
+          const lead = card.querySelector(".r2-lead");
+          if (lead) lead.textContent = t(`The line explained ${reg} out of ${tot}`, `总波动 ${tot} 里被直线解释掉了 ${reg}`);
+          const liveEl = card.querySelector(".r2-live");
+          if (liveEl) liveEl.innerHTML = noisy
+            ? t(`For this noisy scatter, <strong>R² = ${reg} / ${tot} = ${r2s} (${pct}%)</strong>.`, `在这组松散的散点里，<strong>R² = ${reg} / ${tot} = ${r2s}（${pct}%）</strong>。`)
+            : t(`For our 5 students, <strong>R² = ${reg} / ${tot} = ${r2s} (${pct}%)</strong>.`, `在我们 5 位同学里，<strong>R² = ${reg} / ${tot} = ${r2s}（${pct}%）</strong>。`);
+          const fb = card.querySelector(".formula-box");
+          if (fb) fb.textContent = `R² = SS_reg / SS_tot = ${reg} / ${tot} = ${r2s} (${pct}%)`;
 
           strip.innerHTML = "";
           strip.appendChild(el("div", { className: "stat-pill" }, [el("span", { className: "k", text: t("Total SS_tot", "总波动 SS_tot") }), el("span", { className: "v", text: o.sstot.toFixed(0) })]));
