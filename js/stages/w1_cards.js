@@ -1,4 +1,4 @@
-// Stage 1.5: Week 1 Tool Cards (5 unlocked plain-language cards + 4 TestVision exam scenarios)
+// Stage 1.5: 第 1 章 Tool Cards (5 unlocked plain-language cards + 4 exam scenarios)
 import { el, createStepPlayer } from "../engine.js";
 
 const CARDS = [
@@ -68,7 +68,7 @@ const SCENARIOS = [
   },
   {
     title: "实战 4 / 4 · 拆穿“高拟合 = 因果”",
-    prompt: "模拟卷选项声称：「模型 Multiple R-squared = 0.82，说明 X 是导致 Y 变化的主要原因，且二者一定是线性关系。」该出哪张卡驳倒它？",
+    prompt: "综合测验选项声称：「模型 Multiple R-squared = 0.82，说明 X 是导致 Y 变化的主要原因，且二者一定是线性关系。」该出哪张卡驳倒它？",
     correctCard: "r2",
     okText: "<strong>出招漂亮！</strong> R² = 0.82 只说明直线解释了样本中 82% 的 Y 方差，既不能推导因果，也不能证明线性假设成立。",
     wrongHint: "翻车了！选项是在滥用 Multiple R-squared 下因果和线性结论，亮出对应的那张卡！",
@@ -80,8 +80,8 @@ export function mountW1Cards(container, onComplete) {
     {
       badge: "工具卡 · 已解锁 5 张",
       badgeTone: "amber",
-      title: "Week 1 全部核心招式，已凝结成 5 张白话卡",
-      body: "每一张都是你刚才亲手学懂的概念。点任意卡片可以展开它的考试公式，看完就用这副手牌打通 4 道 TestVision 同款实战题。",
+      title: "第 1 章 全部核心招式，已凝结成 5 张白话卡",
+      body: "每一张都是你刚才亲手学懂的概念。点任意卡片可以展开它的考试公式，看完就用这副手牌打通 4 道 同款实战题。",
       mount({ stageHost }) {
         let openId = "slr";
         const deck = el("div", { className: "card-deck" });
@@ -160,14 +160,14 @@ export function mountW1Cards(container, onComplete) {
           return node;
         });
       },
-      nextLabel: sIdx === SCENARIOS.length - 1 ? "完成 Week 1 全部关卡" : "下一题",
+      nextLabel: sIdx === SCENARIOS.length - 1 ? "完成 第 1 章 全部关卡" : "下一题",
     })),
   ];
 
   return createStepPlayer({
     container,
     steps,
-    finishLabel: "Week 1 通关！返回总览",
+    finishLabel: "第 1 章 完成！返回总览",
     onComplete,
   });
 }

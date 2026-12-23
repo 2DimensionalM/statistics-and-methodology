@@ -1,10 +1,10 @@
-// Stage 6.4: Week 6 Clinic (2 interactive repair cases)
+// Stage 6.4: 第 6 章 Clinic (2 interactive repair cases)
 import { el, createStepPlayer, createQuizBlock } from "../engine.js";
 
 export function mountW6Clinic(container, onComplete) {
   const steps = [
     {
-      badge: "急诊 1 / 2 · 正态性假设大误解",
+      badge: "练习 1 / 2 · 正态性假设大误解",
       badgeTone: "coral",
       title: "队友看了 Y 的直方图偏态，说「不能跑线性回归」！",
       body:
@@ -33,7 +33,7 @@ export function mountW6Clinic(container, onComplete) {
       },
     },
     {
-      badge: "急诊 2 / 2 · 把「独立性」交给残差图",
+      badge: "练习 2 / 2 · 把「独立性」交给残差图",
       badgeTone: "coral",
       title: "同一批学生每人测了 5 次，画普通残差图能查出违背独立性吗？",
       body:
@@ -62,5 +62,5 @@ export function mountW6Clinic(container, onComplete) {
       },
     },
   ];
-  return createStepPlayer({ container, steps, finishLabel: "急诊通关，解锁 Week 6 工具卡", onComplete });
+  return createStepPlayer({ container, steps, finishLabel: "急诊完成，解锁 第 6 章 工具卡", onComplete });
 }

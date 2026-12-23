@@ -1,10 +1,10 @@
-// Stage 2.4: Week 2 Clinic (2 interactive repair cases)
+// Stage 2.4: 第 2 章 Clinic (2 interactive repair cases)
 import { el, createStepPlayer, createQuizBlock } from "../engine.js";
 
 export function mountW2Clinic(container, onComplete) {
   const steps = [
     {
-      badge: "急诊 1 / 2 · 缺失机制诊断",
+      badge: "练习 1 / 2 · 缺失机制诊断",
       badgeTone: "coral",
       title: "团队把 MAR 错当成 MCAR，帮他们纠偏！",
       body:
@@ -33,7 +33,7 @@ export function mountW2Clinic(container, onComplete) {
       },
     },
     {
-      badge: "急诊 2 / 2 · 因果与 EDA 排雷",
+      badge: "练习 2 / 2 · 因果与 EDA 排雷",
       badgeTone: "coral",
       title: "修复这份「只看 R² 就下因果结论」的报告",
       body:
@@ -62,5 +62,5 @@ export function mountW2Clinic(container, onComplete) {
       },
     },
   ];
-  return createStepPlayer({ container, steps, finishLabel: "急诊通关，解锁 Week 2 工具卡", onComplete });
+  return createStepPlayer({ container, steps, finishLabel: "急诊完成，解锁 第 2 章 工具卡", onComplete });
 }

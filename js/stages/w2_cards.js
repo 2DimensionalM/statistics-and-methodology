@@ -1,11 +1,11 @@
-// Stage 2.5: Week 2 Tool Cards & Exam Scenarios
+// Stage 2.5: 第 2 章 Tool Cards & Exam Scenarios
 import { el, createStepPlayer } from "../engine.js";
 
 const CARDS = [
   { id: "design", icon: "🧪", name: "实验 vs 观察 & 混淆", en: "Experiment vs Observational & Confounding", rule: "随机实验才能推因果；观察性研究有混淆变量，只能下关联结论。", formula: "Randomization → Causal | Observational → Association" },
   { id: "eda", icon: "🔍", name: "EDA vs CDA（先画图）", en: "Exploratory vs Confirmatory Analysis", rule: "Anscombe 警示：相同回归数字可能藏着弧线/异常点；EDA 找线索，CDA 才用独立数据做验证。", formula: "Plot first! EDA ≠ CDA" },
   { id: "mech", icon: "🧩", name: "MCAR / MAR / MNAR", en: "Missing Data Mechanisms", rule: "MCAR 与所有变量无关；MAR 取决于已观测其他变量；MNAR 取决于缺失值本身。", formula: "P(Miss | Nothing) / P(Miss | Obs) / P(Miss | Unobs)" },
-  { id: "adhoc", icon: "⚠️", name: "远离均值填补与乱删行", en: "Ad-hoc Imputation Traps", rule: "Mean Imputation 压扁方差、扭曲斜率、低估 SE；Listwise 仅 MCAR 下无偏且浪费样本。", formula: "Avoid Mean Imp → Use MI (W4)" },
+  { id: "adhoc", icon: "⚠️", name: "远离均值填补与乱删行", en: "Ad-hoc Imputation Traps", rule: "Mean Imputation 压扁方差、扭曲斜率、低估 SE；Listwise 仅 MCAR 下无偏且浪费样本。", formula: "Avoid Mean Imp → Use MI (第 4 章)" },
 ];
 
 const SCENARIOS = [
@@ -35,9 +35,9 @@ const SCENARIOS = [
 export function mountW2Cards(container, onComplete) {
   const steps = [
     {
-      badge: "Week 2 工具卡 · 已解锁 4 张",
+      badge: "第 2 章 工具卡 · 已解锁 4 张",
       badgeTone: "amber",
-      title: "Week 2 核心招式已入袋",
+      title: "第 2 章 核心招式已入袋",
       body: "点卡片可查看英文术语与白话规则，然后直接打通 3 道实战题。",
       mount({ stageHost }) {
         let openId = "mech";
@@ -101,8 +101,8 @@ export function mountW2Cards(container, onComplete) {
           deck.appendChild(node);
         });
       },
-      nextLabel: i === SCENARIOS.length - 1 ? "完成 Week 2 全部关卡" : "下一题",
+      nextLabel: i === SCENARIOS.length - 1 ? "完成 第 2 章 全部关卡" : "下一题",
     })),
   ];
-  return createStepPlayer({ container, steps, finishLabel: "Week 2 通关！", onComplete });
+  return createStepPlayer({ container, steps, finishLabel: "第 2 章 完成！", onComplete });
 }

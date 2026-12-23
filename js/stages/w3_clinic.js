@@ -1,10 +1,10 @@
-// Stage 3.4: Week 3 Clinic (2 interactive repair cases)
+// Stage 3.4: 第 3 章 Clinic (2 interactive repair cases)
 import { el, createStepPlayer, createQuizBlock } from "../engine.js";
 
 export function mountW3Clinic(container, onComplete) {
   const steps = [
     {
-      badge: "急诊 1 / 2 · Dummy 组间预测值算错",
+      badge: "练习 1 / 2 · Dummy 组间预测值算错",
       badgeTone: "coral",
       title: "同学把 Dummy 斜率当成了该组自己的平均分！",
       body:
@@ -33,7 +33,7 @@ export function mountW3Clinic(container, onComplete) {
       },
     },
     {
-      badge: "急诊 2 / 2 · 拿 R² 选复杂模型",
+      badge: "练习 2 / 2 · 拿 R² 选复杂模型",
       badgeTone: "coral",
       title: "修复「谁 R² 大就选谁」的选模错误",
       body:
@@ -50,7 +50,7 @@ export function mountW3Clinic(container, onComplete) {
               "C. 应该再多塞 10 个变量把 R² 拉到 0.90。",
             ],
             correctIndex: 1,
-            okText: "<strong>精准排雷！</strong> 比较不同复杂度的模型，绝不能只看普通 R²，要看 <strong>Adjusted R²</strong>、嵌套 <strong>ΔF (anova)</strong> 或 Week 4 要学的 <strong>交叉验证测试误差</strong>。",
+            okText: "<strong>精准排雷！</strong> 比较不同复杂度的模型，绝不能只看普通 R²，要看 <strong>Adjusted R²</strong>、嵌套 <strong>ΔF (anova)</strong> 或 第 4 章 要学的 <strong>交叉验证测试误差</strong>。",
             badText: "普通 R² 哪怕加纯随机数都会涨，所以绝不能用它直接奖励复杂模型！",
             onPass: () => {
               banner.className = "clinic-banner fixed";
@@ -62,5 +62,5 @@ export function mountW3Clinic(container, onComplete) {
       },
     },
   ];
-  return createStepPlayer({ container, steps, finishLabel: "急诊通关，解锁 Week 3 工具卡", onComplete });
+  return createStepPlayer({ container, steps, finishLabel: "急诊完成，解锁 第 3 章 工具卡", onComplete });
 }

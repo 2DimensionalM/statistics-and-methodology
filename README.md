@@ -1,20 +1,31 @@
-# 极简统计工坊 (Stat Studio)
+# Statistics and Methodology
 
-面向 Tilburg MSc DSS **Statistics and Methodology (880270-M-5)** 补考（2027-01-12）的交互式零基础学习网页。
+An interactive, mobile-first web app for building intuition in linear regression, research design, missing data, prediction, moderation, and regression diagnostics — with zero external build dependencies (plain HTML, CSS, and ES modules).
 
-## 启动方式（家里 Wi-Fi 手机直连）
+## Run Locally
 
-```zsh
-cd "/Volumes/Sword Art Online/2DimensionalM/documents/stat-studio"
-./start.sh 8787
+```bash
+python3 server.py 8787
 ```
 
-或在后台常驻运行：
+Then open:
+- **On this computer**: `http://127.0.0.1:8787`
+- **On your phone (same Wi-Fi / LAN)**: `http://<your-computer-lan-ip>:8787`
 
-```zsh
-nohup python3 "/Volumes/Sword Art Online/2DimensionalM/documents/stat-studio/server.py" 8787 > /tmp/stat-studio.log 2>&1 < /dev/null &
-```
+Progress is saved automatically in your browser's `localStorage`.
 
-## 当前进度
-- **Week 1（完整可玩）**：1.1 SLR 模型 → 1.2 OLS 估计/中心化/R² → 1.3 统计推断与读懂 R 回归表 → 1.4 急诊室（3 题看图/读表排雷）→ 1.5 工具卡（5 张白话卡片 + 4 道模拟实战）
-- **Week 2–7**：已按课程金字塔排好衔接地图，待试玩反馈后继续补齐。
+## Chapters
+
+1. **Chapter 1 — Simple Linear Regression (SLR)**: Scatter trends, intercept & slope, residuals vs errors, OLS, centering, step-by-step variance decomposition (`SS_tot = SS_reg + SS_res`), `R²`, `MSE` / `RSE`, `t`/`p`/95% CI, and reading R `summary(lm)` output.
+2. **Chapter 2 — Research Design, EDA & Missing Data**: Data Science Cycle, experimental vs observational studies & confounding, Anscombe's Quartet, EDA vs CDA, missingness patterns, covariance coverage, `md.pattern()`, MCAR/MAR/MNAR, and ad-hoc imputation pitfalls.
+3. **Chapter 3 — Multiple Linear Regression (MLR) & Categorical Predictors**: Partial slopes, Adjusted `R²`, omnibus `F` vs nested `ΔF` (`anova(m1, m2)`), dummy coding (`G − 1` rule), mixed-equation prediction, and joint categorical significance tests.
+4. **Chapter 4 — Prediction, Cross-Validation & Multiple Imputation**: Confidence vs prediction intervals, `R²` vs `MSE`, overfitting, centered new-case prediction, K-Fold CV, 2-way vs 3-way splits, MICE (`PNE`), Pool Late, Rubin's Rules, FMI, and trace plot diagnostics.
+5. **Chapter 5 — Moderation & Nonlinearity**: Interaction models, conditional main effects, moderation equations with covariates, Simple Slopes, Johnson-Neyman plots (significance boundary vs effect zero point, continuous-only rule), categorical moderation (`G − 1` interaction terms), and polynomial regression.
+6. **Chapter 6 — Regression Assumptions & Influence Diagnostics**: Post-fit LINE diagnostics (Residuals vs Fitted, Q-Q plot of residuals, independence from study design), HC/Sandwich robust SE, multicollinearity & VIF, leverage, externally studentized residuals, Cook's Distance, and sensitivity analysis.
+7. **Chapter 7 — Concept Deck & Comprehensive Practice**: Filterable 25-card quick-reference deck and an 18-question practice review with chapter-by-chapter feedback.
+
+*Note: Course-specific source mapping and pedagogy audit logs are kept locally in `notes/` (excluded from version control).*
+
+## License
+
+MIT — see [LICENSE](LICENSE).

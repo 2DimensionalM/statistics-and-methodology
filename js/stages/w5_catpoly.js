@@ -87,5 +87,5 @@ export function mountW5CatPoly(container, onComplete) {
       },
     },
   ];
-  return createStepPlayer({ container, steps, finishLabel: "完成 5.3，进入 Week 5 急诊室", onComplete });
+  return createStepPlayer({ container, steps, finishLabel: "完成 5.3，进入 第 5 章 错题诊所", onComplete });
 }

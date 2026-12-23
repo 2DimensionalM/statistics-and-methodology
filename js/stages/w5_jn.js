@@ -4,7 +4,7 @@ import { el, svgEl, createStepPlayer, createQuizBlock } from "../engine.js";
 export function mountW5Jn(container, onComplete) {
   const steps = [
     {
-      badge: "第 1 步 · 模拟卷真图直击",
+      badge: "第 1 步 · 核心图解",
       badgeTone: "teal",
       title: "看透 Johnson-Neyman 图：找出「显著区」的精确边界",
       body:
@@ -86,7 +86,7 @@ export function mountW5Jn(container, onComplete) {
       badgeTone: "teal",
       title: "J-N 只能用于「连续」调节变量！",
       body:
-        "Quiz 5 高频易错点：因为 J-N 图要在一条连续数轴上找精确的临界边界值，所以<strong>只有当调节变量 Z 是连续变量时才能用 J-N</strong>！如果 Z 是分类变量（比如性别、地区），只能用 <strong>Simple Slopes</strong> 逐组报告斜率。",
+        "练习 高频易错点：因为 J-N 图要在一条连续数轴上找精确的临界边界值，所以<strong>只有当调节变量 Z 是连续变量时才能用 J-N</strong>！如果 Z 是分类变量（比如性别、地区），只能用 <strong>Simple Slopes</strong> 逐组报告斜率。",
       mount({ stageHost }) {
         stageHost.innerHTML = `
           <div class="stat-strip cols-2">

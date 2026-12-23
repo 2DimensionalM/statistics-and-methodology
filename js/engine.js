@@ -146,7 +146,7 @@ export function createQuizBlock({ options, correctIndex, okText, badText, onPass
   return wrap;
 }
 
-export function createStepPlayer({ container, steps, finishLabel = "完成本节，返回 Week 1", onComplete }) {
+export function createStepPlayer({ container, steps, finishLabel = "完成本节，返回目录", onComplete }) {
   let idx = 0;
   let cleanup = null;
 

@@ -88,7 +88,7 @@ export function mountW6Assumptions(container, onComplete) {
       badgeTone: "teal",
       title: "异方差开了 HC / Sandwich 稳健标准误：R 表里哪 3 列会变？",
       body:
-        "模拟卷压轴原题（M30）直接问：对异方差模型改用 <strong>HC / Sandwich 稳健协方差矩阵</strong>后，R 回归表里的 4 列哪些会变？<br/><strong>死记结论：<code>Estimate</code>（OLS 斜率）纹丝不动；只有后面 3 列 <code>Std. Error</code>、<code>t value</code>、<code>Pr(&gt;|t|)</code> 会变！</strong>",
+        "常见高频考点：对异方差模型改用 <strong>HC / Sandwich 稳健协方差矩阵</strong>后，R 回归表里的 4 列哪些会变？<br/><strong>死记结论：<code>Estimate</code>（OLS 斜率）纹丝不动；只有后面 3 列 <code>Std. Error</code>、<code>t value</code>、<code>Pr(&gt;|t|)</code> 会变！</strong>",
       mount({ stageHost }) {
         stageHost.innerHTML = `
           <div class="r-output">
@@ -148,7 +148,7 @@ export function mountW6Assumptions(container, onComplete) {
               "C. HC 稳健法能直接修好违背线性假设的 U 型弯曲。",
             ],
             correctIndex: 1,
-            okText: "<strong>满分！</strong> 这就是模拟卷第 30 题的精确考点：HC 只修正后 3 列推断指标，Estimate 纹丝不动！",
+            okText: "<strong>满分！</strong> 核心结论：HC 只修正后 3 列推断指标，Estimate 纹丝不动！",
             badText: "回顾第 4 步：OLS 点估计 <code>Estimate</code> 在异方差下依然无偏、完全不变，HC 只修正后 3 列！",
             onPass: unlock,
           })

@@ -8,7 +8,7 @@ export function mountW6Sensitivity(container, onComplete) {
       badgeTone: "teal",
       title: "发现高 Cook's D 点之后：千万别直接删掉假装没发生！",
       body:
-        "下表是 <strong>R 软件在真实 Cars93（与 W1 同一份车价数据）</strong>中删去第 59 号高影响点前后的输出对比。正确流程是做<strong>敏感性分析 (Sensitivity Analysis)</strong>：<br/>1. 先查原始记录：是<strong>录入错误/数据故障</strong>（如身高填成 1800 cm），还是<strong>真实存在的极端个体</strong>？<br/>2. <strong>保留 vs 剔除分别拟合</strong>，对比斜率 b₁、SE、p 值、R² 是否改变实质结论。<br/>3. 报告中透明呈现两套结果，并注意：<strong>两个极端点有时会互相抵消（Masking）</strong>，只删一个可能看不出全貌！",
+        "下表是 <strong>R 软件在真实 Cars93（与第 1 章同一份车价数据）</strong>中删去第 59 号高影响点前后的输出对比。正确流程是做<strong>敏感性分析 (Sensitivity Analysis)</strong>：<br/>1. 先查原始记录：是<strong>录入错误/数据故障</strong>（如身高填成 1800 cm），还是<strong>真实存在的极端个体</strong>？<br/>2. <strong>保留 vs 剔除分别拟合</strong>，对比斜率 b₁、SE、p 值、R² 是否改变实质结论。<br/>3. 报告中透明呈现两套结果，并注意：<strong>两个极端点有时会互相抵消（Masking）</strong>，只删一个可能看不出全貌！",
       mount({ stageHost }) {
         stageHost.innerHTML = `
           <table style="width:100%;border-collapse:collapse;font-size:12.5px;font-family:var(--font-mono);">
@@ -47,5 +47,5 @@ export function mountW6Sensitivity(container, onComplete) {
       },
     },
   ];
-  return createStepPlayer({ container, steps, finishLabel: "完成 6.3，进入 Week 6 急诊室", onComplete });
+  return createStepPlayer({ container, steps, finishLabel: "完成 6.3，进入 第 6 章 错题诊所", onComplete });
 }

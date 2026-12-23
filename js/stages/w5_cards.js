@@ -1,4 +1,4 @@
-// Stage 5.5: Week 5 Tool Cards & Exam Scenarios
+// Stage 5.5: 第 5 章 Tool Cards & Exam Scenarios
 import { el, createStepPlayer } from "../engine.js";
 
 const CARDS = [
@@ -10,7 +10,7 @@ const CARDS = [
 
 const SCENARIOS = [
   {
-    title: "实战 1 / 3 · 看懂模拟卷 Johnson-Neyman 图",
+    title: "实战 1 / 3 · 看懂综合测验 Johnson-Neyman 图",
     prompt: "题目给了一张 J-N 图，问「在 Z 的哪个范围内，X 对 Y 的简单斜率统计显著？」。该出哪张卡？",
     correctCard: "jn",
     okText: "<strong>出招正确！</strong> 盯着 0 水平线看：整个 95% 置信带完全在 0 上方或完全在 0 下方的 Z 区间，就是显著区！",
@@ -35,9 +35,9 @@ const SCENARIOS = [
 export function mountW5Cards(container, onComplete) {
   const steps = [
     {
-      badge: "Week 5 工具卡 · 已解锁 4 张",
+      badge: "第 5 章 工具卡 · 已解锁 4 张",
       badgeTone: "amber",
-      title: "Week 5 调节效应与非线性卡组",
+      title: "第 5 章 调节效应与非线性卡组",
       body: "点卡片查看公式与考场要点，然后打通 3 道实战出牌。",
       mount({ stageHost }) {
         let openId = "jn";
@@ -101,8 +101,8 @@ export function mountW5Cards(container, onComplete) {
           deck.appendChild(node);
         });
       },
-      nextLabel: i === SCENARIOS.length - 1 ? "完成 Week 5 全部关卡" : "下一题",
+      nextLabel: i === SCENARIOS.length - 1 ? "完成 第 5 章 全部关卡" : "下一题",
     })),
   ];
-  return createStepPlayer({ container, steps, finishLabel: "Week 5 通关！", onComplete });
+  return createStepPlayer({ container, steps, finishLabel: "第 5 章 完成！", onComplete });
 }

@@ -7,10 +7,10 @@ const OLD = [{ x: 25, y: 145 }, { x: 27, y: 147 }, { x: 29, y: 148 }, { x: 31, y
 export function mountW3Partial(container, onComplete) {
   const steps = [
     {
-      badge: "第 1 步 · 衔接 W1",
+      badge: "第 1 步 · 衔接第 1 章",
       title: "只放一个 X 猜不准，把第二个 X 放进来！",
       body:
-        "Week 1 用一条直线预测 Y。现实中血压 (BP) 同时受 <strong>BMI (X₁)</strong> 和 <strong>年龄 (X₂)</strong> 影响。切换下面按钮，亲眼看看<strong>不控制年龄（边际斜率）</strong>和<strong>控制年龄后（偏斜率 Partial Slope）</strong>为什么差别这么大！",
+        "第 1 章 用一条直线预测 Y。现实中血压 (BP) 同时受 <strong>BMI (X₁)</strong> 和 <strong>年龄 (X₂)</strong> 影响。切换下面按钮，亲眼看看<strong>不控制年龄（边际斜率）</strong>和<strong>控制年龄后（偏斜率 Partial Slope）</strong>为什么差别这么大！",
       formula: "ŷ = β̂₀ + β̂₁·BMI + β̂₂·Age",
       mount({ stageHost, extraHost }) {
         let controlled = false;

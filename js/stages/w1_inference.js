@@ -269,7 +269,7 @@ export function mountW1Inference(container, onComplete) {
           hp_p: { title: "Horsepower Pr(>|t|) = <2e-16 ***", desc: "双侧 p 值（2×10⁻¹⁶ 远小于 0.05）→ 拒绝 H₀，关系高度显著。注意看斜率显著性只看这一行，不看截距行！" },
           rse: { title: "Residual standard error: 6.18 on 91 df", desc: "我们在 1.2 学过的 RSE = 6.18 千美元（典型预测误差）。自由度 df = n − 2 = 91，所以样本量 n = 93！" },
           r2: { title: "Multiple R-squared: 0.592", desc: "1.2 学过的 R² = 0.592：Horsepower 直线解释了车价总波动的 59.2%。" },
-          fstat: { title: "F-statistic: 132.1 on 1 and 91 DF, p < 2.2e-16", desc: "整体模型 F 检验（Week 3 会展开讲）。在简单线性回归里只有一个 X，所以 F = t²（11.49² ≈ 132.1），p 值和斜率 p 值完全一致。" },
+          fstat: { title: "F-statistic: 132.1 on 1 and 91 DF, p < 2.2e-16", desc: "整体模型 F 检验（第 3 章 会展开讲）。在简单线性回归里只有一个 X，所以 F = t²（11.49² ≈ 132.1），p 值和斜率 p 值完全一致。" },
         };
 
         let activeKey = "hp_est";
@@ -341,7 +341,7 @@ export function mountW1Inference(container, onComplete) {
               "C. 95% CI 越宽，说明斜率估计越精准、越可靠。",
             ],
             correctIndex: 0,
-            okText: "<strong>全部拿捏！</strong> 这三点都是课程原版 Quiz 1 与模拟卷的高频原题考点。",
+            okText: "<strong>全部拿捏！</strong> 这三点都是课程原版 练习 与综合测验的高频原题考点。",
             badText: "看一眼公式：t 值和 CI 都直接用到了 SE，所以 SE 错 → p 值和 CI 全错；而且 SE 越小区间越窄，代表精度越高！",
             onPass: unlock,
           })
@@ -350,5 +350,5 @@ export function mountW1Inference(container, onComplete) {
     },
   ];
 
-  return createStepPlayer({ container, steps, finishLabel: "完成 1.3，进入急诊室", onComplete });
+  return createStepPlayer({ container, steps, finishLabel: "完成 1.3，进入错题诊所", onComplete });
 }

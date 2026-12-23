@@ -44,7 +44,7 @@ export function mountW3Dummy(container, onComplete) {
       },
     },
     {
-      badge: "第 2 步 · 模拟卷必考计算",
+      badge: "第 2 步 · 核心计算",
       badgeTone: "teal",
       title: "考试填空题套路：把 0 和 1 代回方程算预测值！",
       body:
@@ -106,5 +106,5 @@ export function mountW3Dummy(container, onComplete) {
       },
     },
   ];
-  return createStepPlayer({ container, steps, finishLabel: "完成 3.3，进入 Week 3 急诊室", onComplete });
+  return createStepPlayer({ container, steps, finishLabel: "完成 3.3，进入 第 3 章 错题诊所", onComplete });
 }

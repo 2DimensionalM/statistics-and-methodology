@@ -1,10 +1,10 @@
-// Stage 5.4: Week 5 Clinic (2 interactive repair cases)
+// Stage 5.4: 第 5 章 Clinic (2 interactive repair cases)
 import { el, createStepPlayer, createQuizBlock } from "../engine.js";
 
 export function mountW5Clinic(container, onComplete) {
   const steps = [
     {
-      badge: "急诊 1 / 2 · R 交互表误读",
+      badge: "练习 1 / 2 · R 交互表误读",
       badgeTone: "coral",
       title: "修复「主效应不显著所以 X 没用」的经典翻车！",
       body:
@@ -33,7 +33,7 @@ export function mountW5Clinic(container, onComplete) {
       },
     },
     {
-      badge: "急诊 2 / 2 · 多组分类调节检验",
+      badge: "练习 2 / 2 · 多组分类调节检验",
       badgeTone: "coral",
       title: "3 个组做调节，不能只看 1 个交互项 p 值！",
       body:
@@ -51,7 +51,7 @@ export function mountW5Clinic(container, onComplete) {
             ],
             correctIndex: 0,
             okText: "<strong>完全正确！</strong> 对比「平行线加法模型 <code>Y ~ X + Group</code>」和「非平行交互模型 <code>Y ~ X * Group</code>」，联合检验全部交互项！",
-            badText: "跟 Week 3 一样：多水平因子涉及多列交互项，必须对比加法模型与交互模型跑联合 <code>anova()</code>！",
+            badText: "跟 第 3 章 一样：多水平因子涉及多列交互项，必须对比加法模型与交互模型跑联合 <code>anova()</code>！",
             onPass: () => {
               banner.className = "clinic-banner fixed";
               banner.innerHTML = "<strong>已修复：</strong>用 anova(加法模型, 交互模型) 联合检验整组交互项。";
@@ -62,5 +62,5 @@ export function mountW5Clinic(container, onComplete) {
       },
     },
   ];
-  return createStepPlayer({ container, steps, finishLabel: "急诊通关，解锁 Week 5 工具卡", onComplete });
+  return createStepPlayer({ container, steps, finishLabel: "急诊完成，解锁 第 5 章 工具卡", onComplete });
 }

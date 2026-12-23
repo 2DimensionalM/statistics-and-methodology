@@ -63,7 +63,7 @@ export function mountW2Traps(container, onComplete) {
       badgeTone: "teal",
       title: "常见缺失处理方法：谁在 MCAR / MAR 下无偏？",
       body:
-        "刚才亲眼看到均值填补把直线掰平了——那删行、成对删、均值填补和多重插补到底谁在什么时候无偏？先看这张对比表：<strong>Listwise 删行</strong>只有在 <strong>MCAR</strong> 下无偏（MAR 下会偏！）；<strong>Mean Imputation</strong> 连 MCAR 下都会压扁方差；只有 <strong>多重插补 (MI)</strong> 在 MCAR 与 MAR 下都无偏（Week 4 深入学）。",
+        "刚才亲眼看到均值填补把直线掰平了——那删行、成对删、均值填补和多重插补到底谁在什么时候无偏？先看这张对比表：<strong>Listwise 删行</strong>只有在 <strong>MCAR</strong> 下无偏（MAR 下会偏！）；<strong>Mean Imputation</strong> 连 MCAR 下都会压扁方差；只有 <strong>多重插补 (MI)</strong> 在 MCAR 与 MAR 下都无偏（第 4 章 深入学）。",
       mount({ stageHost }) {
         stageHost.innerHTML = `
           <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
@@ -74,7 +74,7 @@ export function mountW2Traps(container, onComplete) {
               <tr style="border-bottom:1px solid #F1EFEA;"><td style="padding:6px;font-weight:700;">Listwise 删行</td><td style="padding:6px;">仅 MCAR 无偏；MAR 下有偏，且浪费样本量</td></tr>
               <tr style="border-bottom:1px solid #F1EFEA;"><td style="padding:6px;font-weight:700;">Pairwise 成对删</td><td style="padding:6px;">仅 MCAR 无偏；每对样本量不同，可能算出非法矩阵</td></tr>
               <tr style="border-bottom:1px solid #F1EFEA;"><td style="padding:6px;font-weight:700;color:#E03131;">Mean Imputation</td><td style="padding:6px;">压扁方差、扭曲斜率、严重低估 SE</td></tr>
-              <tr><td style="padding:6px;font-weight:700;color:#0CA678;">多重插补 MI (W4)</td><td style="padding:6px;">MCAR / MAR 均无偏，如实保留插补不确定性</td></tr>
+              <tr><td style="padding:6px;font-weight:700;color:#0CA678;">多重插补 MI (第 4 章)</td><td style="padding:6px;">MCAR / MAR 均无偏，如实保留插补不确定性</td></tr>
             </tbody>
           </table>
         `;
@@ -112,7 +112,7 @@ export function mountW2Traps(container, onComplete) {
               "C. 会自动把 MNAR 转成 MCAR。",
             ],
             correctIndex: 1,
-            okText: "<strong>完全掌握！</strong> 这正是 Week 4 要学多重插补（Multiple Imputation）的核心原因！",
+            okText: "<strong>完全掌握！</strong> 这正是 第 4 章 要学多重插补（Multiple Imputation）的核心原因！",
             badText: "回顾第 3 步链条：均值填补压扁方差 → 低估 SE → 假阳性（Type I error）飙升！",
             onPass: unlock,
           })
@@ -120,5 +120,5 @@ export function mountW2Traps(container, onComplete) {
       },
     },
   ];
-  return createStepPlayer({ container, steps, finishLabel: "完成 2.3，进入 Week 2 急诊室", onComplete });
+  return createStepPlayer({ container, steps, finishLabel: "完成 2.3，进入 第 2 章 错题诊所", onComplete });
 }

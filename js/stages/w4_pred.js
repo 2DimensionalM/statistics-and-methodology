@@ -92,7 +92,7 @@ export function mountW4Pred(container, onComplete) {
     {
       badge: "第 3 步 · R² vs MSE",
       badgeTone: "teal",
-      title: "模拟卷原题考点：R² 和 MSE 的本质区别",
+      title: "高频对比：R² 和 MSE 的本质区别",
       body:
         "虽然 R² 和 MSE 都用到了残差平方和，但考试专门考它们的分工：<br/>• <strong>R²</strong>：无单位的比例（0~1），量化模型在样本内<strong>解释了多少百分比的 Y 方差</strong>（偏重解释）。<br/>• <strong>MSE</strong>：带 Y² 单位，直接衡量<strong>预测值与真实值的平均平方误差</strong>，且可以在<strong>新测试集上直接算 Test MSE</strong>（偏重预测评估）。",
       mount({ stageHost }) {

@@ -134,5 +134,5 @@ export function mountW4Mi(container, onComplete) {
       },
     },
   ];
-  return createStepPlayer({ container, steps, finishLabel: "完成 4.3，进入 Week 4 急诊室", onComplete });
+  return createStepPlayer({ container, steps, finishLabel: "完成 4.3，进入 第 4 章 错题诊所", onComplete });
 }

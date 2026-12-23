@@ -1,4 +1,4 @@
-// Stage 6.5: Week 6 Tool Cards & Exam Scenarios
+// Stage 6.5: 第 6 章 Tool Cards & Exam Scenarios
 import { el, createStepPlayer } from "../engine.js";
 
 const CARDS = [
@@ -35,9 +35,9 @@ const SCENARIOS = [
 export function mountW6Cards(container, onComplete) {
   const steps = [
     {
-      badge: "Week 6 工具卡 · 已解锁 4 张",
+      badge: "第 6 章 工具卡 · 已解锁 4 张",
       badgeTone: "amber",
-      title: "Week 6 诊断与强影响点卡组",
+      title: "第 6 章 诊断与强影响点卡组",
       body: "点卡片复习考场规则，接着打通 3 道实战出牌，集齐全部 6 周卡组！",
       mount({ stageHost }) {
         let openId = "line";
@@ -101,8 +101,8 @@ export function mountW6Cards(container, onComplete) {
           deck.appendChild(node);
         });
       },
-      nextLabel: i === SCENARIOS.length - 1 ? "完成 Week 6 全部关卡" : "下一题",
+      nextLabel: i === SCENARIOS.length - 1 ? "完成 第 6 章 全部关卡" : "下一题",
     })),
   ];
-  return createStepPlayer({ container, steps, finishLabel: "Week 6 通关！进入终极模拟卷", onComplete });
+  return createStepPlayer({ container, steps, finishLabel: "第 6 章 完成！进入终极综合测验", onComplete });
 }

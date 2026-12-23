@@ -1,10 +1,10 @@
-// Stage 1.4: Week 1 Clinic ("急诊室" — 3 interactive repair cases)
+// Stage 1.4: 第 1 章 Clinic ("错题诊所" — 3 interactive repair cases)
 import { el, svgEl, makePlot, createStepPlayer, createQuizBlock } from "../engine.js";
 
 export function mountW1Clinic(container, onComplete) {
   const steps = [
     {
-      badge: "急诊 1 / 3 · 看图修残差",
+      badge: "练习 1 / 3 · 看图修残差",
       badgeTone: "coral",
       title: "同学把残差符号写反了，帮他修好！",
       body:
@@ -78,7 +78,7 @@ export function mountW1Clinic(container, onComplete) {
       },
     },
     {
-      badge: "急诊 2 / 3 · R 回归表排雷",
+      badge: "练习 2 / 3 · R 回归表排雷",
       badgeTone: "coral",
       title: "在 R 表里点出能戳破错误结论的那个数字",
       body:
@@ -151,7 +151,7 @@ export function mountW1Clinic(container, onComplete) {
       },
     },
     {
-      badge: "急诊 3 / 3 · CI 与 p 值排雷",
+      badge: "练习 3 / 3 · CI 与 p 值排雷",
       badgeTone: "coral",
       title: "修复这条“听起来很顺、考场必扣分”的结论",
       body:
@@ -191,7 +191,7 @@ export function mountW1Clinic(container, onComplete) {
               "C. 应该把显著性水平改小到 α = 0.01，这样区间就会变窄不包含 0。",
             ],
             correctIndex: 1,
-            okText: "<strong>彻底修好！</strong> 这两条是 TestVision 选择题的常客：CI 含 0 ⇔ 不显著；且 99% CI 只会比 95% CI <strong>更宽</strong>而不是更窄。",
+            okText: "<strong>彻底修好！</strong> 这两条是 选择题的常客：CI 含 0 ⇔ 不显著；且 99% CI 只会比 95% CI <strong>更宽</strong>而不是更窄。",
             badText: (i) =>
               i === 0
                 ? "不行哦！不管区间有多偏右，只要<strong>包含 0</strong>，0 就是合理可能值之一，在 α = 0.05 下就不拒绝 H₀！"
@@ -212,7 +212,7 @@ export function mountW1Clinic(container, onComplete) {
   return createStepPlayer({
     container,
     steps,
-    finishLabel: "急诊通关，解锁工具卡",
+    finishLabel: "急诊完成，解锁工具卡",
     onComplete,
   });
 }

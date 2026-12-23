@@ -48,11 +48,11 @@ export function mountW2Missing(container, onComplete) {
       },
     },
     {
-      badge: "第 2 步 · 模拟卷必考计算",
+      badge: "第 2 步 · 核心计算",
       badgeTone: "teal",
       title: "协方差覆盖率 (Covariance Coverage)：这一对变量同时有值占几成？",
       body:
-        "期末模拟卷有原题让你算百分比！<strong>Covariance Coverage</strong> 问的是：对于任意一对变量（比如 <strong>X 和 Z</strong>），<strong>两列同时都不缺</strong>的行数占总行数的百分之几？看下表共 4 人，只有第 1、3 行 X 和 Z 同时有值 → <strong>2 / 4 = 50%</strong>！",
+        "期末综合测验有原题让你算百分比！<strong>Covariance Coverage</strong> 问的是：对于任意一对变量（比如 <strong>X 和 Z</strong>），<strong>两列同时都不缺</strong>的行数占总行数的百分之几？看下表共 4 人，只有第 1、3 行 X 和 Z 同时有值 → <strong>2 / 4 = 50%</strong>！",
       mount({ stageHost }) {
         stageHost.innerHTML = `
           <table style="width:100%;border-collapse:collapse;font-size:13px;font-family:var(--font-mono);text-align:center;">

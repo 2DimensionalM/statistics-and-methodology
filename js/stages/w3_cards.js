@@ -1,4 +1,4 @@
-// Stage 3.5: Week 3 Tool Cards & Exam Scenarios
+// Stage 3.5: 第 3 章 Tool Cards & Exam Scenarios
 import { el, createStepPlayer } from "../engine.js";
 
 const CARDS = [
@@ -25,7 +25,7 @@ const SCENARIOS = [
   },
   {
     title: "实战 3 / 3 · 3 个城市只要建几个 0/1 列？",
-    prompt: "城市有 Amsterdam / Rotterdam / Tilburg 三组，若建 3 个 0/1 列再加截距会触发完全共线性（Dummy Variable Trap）。该出哪张卡？",
+    prompt: "城市有 Amsterdam / Rotterdam / 三组，若建 3 个 0/1 列再加截距会触发完全共线性（Dummy Variable Trap）。该出哪张卡？",
     correctCard: "dummy",
     okText: "<strong>出招漂亮！</strong> G 组只需 G − 1 = 2 个虚拟变量，剩下的 1 组自动作为截距对应的参考组！",
     wrongHint: "考的是虚拟变量编码的 G − 1 原则和参考组设定！",
@@ -35,9 +35,9 @@ const SCENARIOS = [
 export function mountW3Cards(container, onComplete) {
   const steps = [
     {
-      badge: "Week 3 工具卡 · 已解锁 4 张",
+      badge: "第 3 章 工具卡 · 已解锁 4 张",
       badgeTone: "amber",
-      title: "Week 3 多元回归与分类变量卡组",
+      title: "第 3 章 多元回归与分类变量卡组",
       body: "点卡片查看公式与英文考点，准备好就进实战出牌。",
       mount({ stageHost }) {
         let openId = "partial";
@@ -101,8 +101,8 @@ export function mountW3Cards(container, onComplete) {
           deck.appendChild(node);
         });
       },
-      nextLabel: i === SCENARIOS.length - 1 ? "完成 Week 3 全部关卡" : "下一题",
+      nextLabel: i === SCENARIOS.length - 1 ? "完成 第 3 章 全部关卡" : "下一题",
     })),
   ];
-  return createStepPlayer({ container, steps, finishLabel: "Week 3 通关！", onComplete });
+  return createStepPlayer({ container, steps, finishLabel: "第 3 章 完成！", onComplete });
 }

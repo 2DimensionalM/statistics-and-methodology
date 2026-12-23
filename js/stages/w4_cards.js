@@ -1,4 +1,4 @@
-// Stage 4.5: Week 4 Tool Cards & Exam Scenarios
+// Stage 4.5: 第 4 章 Tool Cards & Exam Scenarios
 import { el, createStepPlayer } from "../engine.js";
 
 const CARDS = [
@@ -35,9 +35,9 @@ const SCENARIOS = [
 export function mountW4Cards(container, onComplete) {
   const steps = [
     {
-      badge: "Week 4 工具卡 · 已解锁 4 张",
+      badge: "第 4 章 工具卡 · 已解锁 4 张",
       badgeTone: "amber",
-      title: "Week 4 预测、CV 与多重插补卡组",
+      title: "第 4 章 预测、CV 与多重插补卡组",
       body: "点卡片复习关键英文术语和公式，接着打通 3 道实战题。",
       mount({ stageHost }) {
         let openId = "mice";
@@ -101,8 +101,8 @@ export function mountW4Cards(container, onComplete) {
           deck.appendChild(node);
         });
       },
-      nextLabel: i === SCENARIOS.length - 1 ? "完成 Week 4 全部关卡" : "下一题",
+      nextLabel: i === SCENARIOS.length - 1 ? "完成 第 4 章 全部关卡" : "下一题",
     })),
   ];
-  return createStepPlayer({ container, steps, finishLabel: "Week 4 通关！", onComplete });
+  return createStepPlayer({ container, steps, finishLabel: "第 4 章 完成！", onComplete });
 }

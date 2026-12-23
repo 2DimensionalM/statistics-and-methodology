@@ -4,10 +4,10 @@ import { el, svgEl, makePlot, createStepPlayer, createQuizBlock } from "../engin
 export function mountW5Mod(container, onComplete) {
   const steps = [
     {
-      badge: "第 1 步 · 衔接 W3",
+      badge: "第 1 步 · 衔接第 3 章",
       title: "当 X 的斜率本身被第三个变量 Z 拧动时！",
       body:
-        "Week 3 的加法模型里，不同组是<strong>平行线</strong>（斜率永远一样）。但在调节效应 <span class='term-pill'>Moderation</span> 中，加入乘积项 <span class='term-pill coral'>b₃·X·Z</span> 后，<strong>X 对 Y 的斜率变成了 b₁ + b₃·Z</strong>！拖动下面的 Z 滑块，看直线斜率实时旋转：",
+        "第 3 章 的加法模型里，不同组是<strong>平行线</strong>（斜率永远一样）。但在调节效应 <span class='term-pill'>Moderation</span> 中，加入乘积项 <span class='term-pill coral'>b₃·X·Z</span> 后，<strong>X 对 Y 的斜率变成了 b₁ + b₃·Z</strong>！拖动下面的 Z 滑块，看直线斜率实时旋转：",
       formula: "ŷ = b₀ + b₁X + b₂Z + b₃(X·Z) &nbsp;→&nbsp; X 的条件斜率 = b₁ + b₃·Z",
       mount({ stageHost, extraHost }) {
         let z = 0;

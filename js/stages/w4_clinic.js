@@ -1,10 +1,10 @@
-// Stage 4.4: Week 4 Clinic (2 interactive repair cases)
+// Stage 4.4: 第 4 章 Clinic (2 interactive repair cases)
 import { el, createStepPlayer, createQuizBlock } from "../engine.js";
 
 export function mountW4Clinic(container, onComplete) {
   const steps = [
     {
-      badge: "急诊 1 / 2 · MI 参数与合并排雷",
+      badge: "练习 1 / 2 · MI 参数与合并排雷",
       badgeTone: "coral",
       title: "同事看 Trace Plot 一直在往上飘，决定把 m 改成 100！",
       body:
@@ -33,7 +33,7 @@ export function mountW4Clinic(container, onComplete) {
       },
     },
     {
-      badge: "急诊 2 / 2 · 拿 Train MSE 选高阶多项式",
+      badge: "练习 2 / 2 · 拿 Train MSE 选高阶多项式",
       badgeTone: "coral",
       title: "修复「9 阶多项式 Train MSE 最低所以最好」的误判",
       body:
@@ -62,5 +62,5 @@ export function mountW4Clinic(container, onComplete) {
       },
     },
   ];
-  return createStepPlayer({ container, steps, finishLabel: "急诊通关，解锁 Week 4 工具卡", onComplete });
+  return createStepPlayer({ container, steps, finishLabel: "急诊完成，解锁 第 4 章 工具卡", onComplete });
 }
