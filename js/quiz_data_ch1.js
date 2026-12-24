@@ -21,7 +21,7 @@ export const SEE = {
   "2.2.2": { stage: "w2_missing", step: 13, num: "2.2", name: { en: "Covariance Coverage", zh: "协方差覆盖率" } },
   "2.2.3": { stage: "w2_missing", step: 16, num: "2.2", name: { en: "Reading md.pattern()", zh: "读懂 md.pattern()" } },
   "2.2.4": { stage: "w2_missing", step: 17, num: "2.2", name: { en: "Three Mechanisms", zh: "核心三大机制" } },
-  "2.3.2": { stage: "w2_traps", step: 6, num: "2.3", name: { en: "Bad Methods", zh: "不好的方法" } },
+  "2.3.2": { stage: "w2_traps", step: 3, num: "2.3", name: { en: "Bad Methods", zh: "不好的方法" } },
   "3.1.2": { stage: "w3_partial", step: 2, num: "3.1", name: { en: "Interpreting Partial Slopes", zh: "偏系数标准话术" } },
   "3.2.1": { stage: "w3_variance", step: 1, num: "3.2", name: { en: "The Flaw in Plain R²", zh: "R² 的漏洞" } },
   "3.2.2": { stage: "w3_variance", step: 2, num: "3.2", name: { en: "Omnibus F-Test", zh: "整体 F 检验" } },

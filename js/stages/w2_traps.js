@@ -1,275 +1,495 @@
-// Stage 2.3: Missing Data Treatments: Bad, Okay and Good Methods (Mean, Deterministic & Stochastic Regression Imputation, MI) + Type I Error
-import {t, el, svgEl, makePlot, computeOLS, createStepPlayer, createQuizBlock, getStepState, setStepState } from "../engine.js";
+// Stage 2.3: Missing Data Treatments: deletion, single imputation, stochastic imputation, MI / Bayesian / FIML, comparison by mechanism and SE
+import { t, createStepPlayer, createQuizBlock } from "../engine.js";
 
-const TRUE_PTS = [
-  { x: 1, y: 20, miss: false }, { x: 1.5, y: 24, miss: false }, { x: 2, y: 27, miss: false },
-  { x: 2.5, y: 31, miss: false }, { x: 3, y: 36, miss: false }, { x: 3.5, y: 39, miss: false },
-  { x: 4, y: 44, miss: false }, { x: 4.5, y: 49, miss: false },
-  { x: 5.5, y: 58, miss: true }, { x: 6, y: 63, miss: true }, { x: 6.5, y: 67, miss: true },
-  { x: 7, y: 71, miss: true }, { x: 7.5, y: 76, miss: true }, { x: 8, y: 81, miss: true },
-];
-const OBS = TRUE_PTS.filter((p) => !p.miss);
-const MEAN_Y_OBS = OBS.reduce((s, p) => s + p.y, 0) / OBS.length;
-const MEAN_IMP_PTS = TRUE_PTS.map((p) => (p.miss ? { ...p, y: MEAN_Y_OBS } : p));
+// Small running example for the imputation steps: rows 1-3 observed, row 4 has y missing.
+const OBS4 = [[0, 0], [1, 2], [2, 1]];
+const X4 = 3;
+
+function ols(pts) {
+  const n = pts.length;
+  const mx = pts.reduce((s, p) => s + p[0], 0) / n;
+  const my = pts.reduce((s, p) => s + p[1], 0) / n;
+  let sxy = 0, sxx = 0, syy = 0;
+  pts.forEach(([x, y]) => { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; syy += (y - my) ** 2; });
+  const b1 = sxx ? sxy / sxx : 0;
+  return { mx, my, sxy, sxx, syy, b1, b0: my - b1 * mx, r: Math.sqrt(sxx * syy) ? sxy / Math.sqrt(sxx * syy) : 0, varY: syy / (n - 1) };
+}
+const FIT = ols(OBS4);
+const YBAR = FIT.my;
+const YHAT = FIT.b0 + FIT.b1 * X4;
+const NOISE = OBS4[0][1] - (FIT.b0 + FIT.b1 * OBS4[0][0]); // residual of row 1
+const FILLS = { mean: YBAR, det: YHAT, sto: YHAT + NOISE };
+const f2 = (v) => (Math.round(v * 100) / 100).toFixed(2);
+const f3 = (v) => (Math.round(v * 1000) / 1000).toFixed(3);
+const num = (v) => (Math.round(v * 100) / 100).toString();
+
+// Scatter plot for the 4-row example. fill: null | "mean" | "det" | "sto"; ghost = show true value of row 4.
+function plot4(fill, ghost) {
+  const sx = (x) => 40 + x * 72;
+  const sy = (y) => 160 - (y + 0.6) * 46;
+  let s = "<svg class='svg-stage' viewBox='0 0 300 190' style='max-width:320px;display:block;margin:0 auto;'>";
+  s += "<line x1='" + sx(-0.2) + "' y1='" + sy(-0.6) + "' x2='290' y2='" + sy(-0.6) + "' stroke='#BDB9AE'/>";
+  s += "<line x1='" + sx(-0.2) + "' y1='12' x2='" + sx(-0.2) + "' y2='" + sy(-0.6) + "' stroke='#BDB9AE'/>";
+  [0, 1, 2, 3].forEach((x) => { s += "<text x='" + sx(x) + "' y='" + (sy(-0.6) + 14) + "' text-anchor='middle' font-size='11' fill='#7A807A'>" + x + "</text>"; });
+  [0, 1, 2].forEach((y) => { s += "<text x='" + (sx(-0.2) - 5) + "' y='" + (sy(y) + 4) + "' text-anchor='end' font-size='11' fill='#7A807A'>" + y + "</text>"; });
+  s += "<text x='170' y='188' text-anchor='middle' font-size='11' fill='#7A807A'>x</text><text x='10' y='80' text-anchor='middle' font-size='11' fill='#7A807A'>y</text>";
+  // horizontal mean line when mean fill is shown
+  if (fill === "mean") s += "<line x1='" + sx(-0.2) + "' y1='" + sy(YBAR) + "' x2='288' y2='" + sy(YBAR) + "' stroke='#C9B48C' stroke-width='1.5' stroke-dasharray='4 3'/>";
+  // regression line through observed rows
+  s += "<line x1='" + sx(-0.15) + "' y1='" + sy(FIT.b0 - 0.15 * FIT.b1) + "' x2='" + sx(3.35) + "' y2='" + sy(FIT.b0 + 3.35 * FIT.b1) + "' stroke='#3B5BDB' stroke-width='2'/>";
+  // fitted line on all 4 rows after the fill
+  if (fill) {
+    const o = ols([...OBS4, [X4, FILLS[fill]]]);
+    s += "<line x1='" + sx(-0.15) + "' y1='" + sy(o.b0 - 0.15 * o.b1) + "' x2='" + sx(3.35) + "' y2='" + sy(o.b0 + 3.35 * o.b1) + "' stroke='#E03131' stroke-width='2' stroke-dasharray='6 4'/>";
+  }
+  OBS4.forEach(([x, y]) => { s += "<circle cx='" + sx(x) + "' cy='" + sy(y) + "' r='5' fill='#1F2421' stroke='#fff' stroke-width='1.2'/>"; });
+  if (ghost) {
+    s += "<circle cx='" + sx(X4) + "' cy='" + sy(2.5) + "' r='6' fill='none' stroke='#0CA678' stroke-width='2'/>";
+    s += "<text x='" + (sx(X4) - 9) + "' y='" + (sy(2.5) - 4) + "' text-anchor='end' font-size='11' fill='#0CA678' font-weight='700'>" + t("true 2.5", "真实值 2.5") + "</text>";
+  }
+  if (!fill) {
+    s += "<circle cx='" + sx(X4) + "' cy='" + sy(YHAT) + "' r='6.5' fill='none' stroke='#E03131' stroke-width='1.6' stroke-dasharray='3 2'/>";
+    s += "<text x='" + (sx(X4) + 10) + "' y='" + (sy(YHAT) + 14) + "' font-size='11' fill='#E03131' font-weight='700'>y = NA</text>";
+  } else {
+    const y = FILLS[fill];
+    s += "<circle cx='" + sx(X4) + "' cy='" + sy(y) + "' r='6.5' fill='#E03131' stroke='#fff' stroke-width='1.5'/>";
+    s += "<text x='" + (sx(X4) + 9) + "' y='" + (sy(y) + 4) + "' font-size='11' fill='#E03131' font-weight='700'>" + num(y) + "</text>";
+    if (fill === "sto") s += "<line x1='" + sx(X4) + "' y1='" + sy(YHAT) + "' x2='" + sx(X4) + "' y2='" + sy(y) + "' stroke='#E03131' stroke-width='1.2' stroke-dasharray='2 2'/>";
+  }
+  return s + "</svg>";
+}
+
+function legend4(fill) {
+  let h = "<div class='w3-legend' style='text-align:center;margin-top:2px;'>";
+  h += "<span class='w23-sw' style='border-top:2.5px solid #3B5BDB'></span> " + t("line through the observed rows", "穿过已观测行的直线");
+  if (fill) h += " &nbsp; <span class='w23-sw' style='border-top:2.5px dashed #E03131'></span> " + t("line after filling row 4", "填补第 4 行后的直线");
+  return h + "</div>";
+}
+
+function slopeTable(keys) {
+  const rows = {
+    obs: [t("Observed rows only", "只用已观测行"), "—"],
+    mean: [t("Mean substitution", "均值替代"), num(FILLS.mean)],
+    det: [t("Deterministic regression", "确定性回归插补"), num(FILLS.det)],
+    sto: [t("Stochastic regression", "随机回归插补"), num(FILLS.sto)],
+  };
+  let h = "<div class='w2-tblwrap'><table class='w2-tbl'><tr><th>" + t("Data used", "所用数据") + "</th><th>" + t("Row 4 filled with", "第 4 行填入") + "</th><th>" + t("Slope", "斜率") + "</th><th>r</th></tr>";
+  keys.forEach((k) => {
+    const o = k === "obs" ? FIT : ols([...OBS4, [X4, FILLS[k]]]);
+    h += "<tr><td>" + rows[k][0] + "</td><td>" + rows[k][1] + "</td><td>" + f2(o.b1) + "</td><td>" + f3(o.r) + "</td></tr>";
+  });
+  return h + "</table></div>";
+}
+
+function devTable(fillKey) {
+  const pts = fillKey ? [...OBS4, [X4, FILLS[fillKey]]] : OBS4;
+  const o = ols(pts);
+  let h = "<div class='w2-tblwrap'><table class='w2-tbl'><tr><th>" + t("Row", "行") + "</th><th>x</th><th>y</th><th>x − x̄</th><th>y − ȳ</th><th>" + t("product", "乘积") + "</th><th>(x − x̄)²</th></tr>";
+  pts.forEach(([x, y], i) => {
+    const dx = x - o.mx, dy = y - o.my;
+    h += "<tr><td>" + (i + 1) + "</td><td>" + x + "</td><td>" + num(y) + "</td><td>" + num(dx) + "</td><td>" + num(dy) + "</td><td>" + num(dx * dy) + "</td><td>" + num(dx * dx) + "</td></tr>";
+  });
+  h += "<tr><td>" + t("Sum", "合计") + "</td><td></td><td></td><td></td><td></td><td><strong>" + num(o.sxy) + "</strong></td><td><strong>" + num(o.sxx) + "</strong></td></tr></table></div>";
+  h += "<div class='formula-box' style='margin-top:6px;'>" + t("x̄ = ", "x̄ = ") + num(o.mx) + ", ȳ = " + num(o.my) + ". " + t("Slope = Σ(x − x̄)(y − ȳ) / Σ(x − x̄)² = ", "斜率 = Σ(x − x̄)(y − ȳ) / Σ(x − x̄)² = ") + num(o.sxy) + " / " + num(o.sxx) + " = <strong>" + f2(o.b1) + "</strong></div>";
+  return h;
+}
+
+function dataTable4(fillKey) {
+  const fill = fillKey ? "<span style='color:#E03131'>" + num(FILLS[fillKey]) + "</span>" : "<span class='w3-na'>NA</span>";
+  let h = "<div class='w3-grid' style='grid-template-columns:26px repeat(2, minmax(0, 1fr));max-width:240px;'><div class='h'></div><div class='h'>x</div><div class='h'>y</div>";
+  OBS4.forEach(([x, y], i) => { h += "<div class='rl'>" + (i + 1) + "</div><div class='c'>" + x + "</div><div class='c'>" + y + "</div>"; });
+  h += "<div class='rl'>4</div><div class='c'>3</div><div class='c " + (fillKey ? "hit" : "na") + "'>" + (fillKey ? num(FILLS[fillKey]) : "NA") + "</div></div>";
+  return h;
+}
+
+function toggleGroup(items, active) {
+  return "<div class='toggle-group w3-toggle'>" + items.map(([k, label]) => "<button class='toggle-btn" + (k === active ? " active" : "") + "' data-k='" + k + "'>" + label + "</button>").join("") + "</div>";
+}
+function bindToggle(host, fn) {
+  const bs = [...host.querySelectorAll(".toggle-btn")];
+  bs.forEach((b) => b.onclick = () => { bs.forEach((x) => x.classList.remove("active")); b.classList.add("active"); fn(b.dataset.k); });
+}
+
+// Deletion grid: 8 people, 4 variables
+const G8 = [["1", "5", "2", "7"], [".", "3", "4", "6"], ["2", "6", ".", "5"], ["3", ".", "5", "8"], ["4", "7", "6", "."], [".", "2", "3", "4"], ["5", "8", "7", "9"], ["6", "4", ".", "3"]];
+function grid8() {
+  let h = "<div class='w3-grid' style='grid-template-columns:22px repeat(4, minmax(0, 1fr))'><div class='h'></div><div class='h'>X</div><div class='h'>Y</div><div class='h'>Z</div><div class='h'>W</div>";
+  G8.forEach((row, r) => {
+    h += "<div class='rl'>" + (r + 1) + "</div>";
+    row.forEach((v, c) => { h += "<div class='c" + (v === "." ? " na" : "") + "' data-r='" + r + "' data-c='" + c + "'>" + (v === "." ? "NA" : v) + "</div>"; });
+  });
+  return h + "</div><div class='w3-cap'></div>";
+}
 
 export function mountW2Traps(container, onComplete) {
-  const steps = [
-    {
-      badge: t("Step 1 · Mean Imputation", "第 1 步 · 均值填补"),
-      badgeTone: "coral",
-      title: t("Filling gaps with the mean flattens the slope", "用均值填空格，会把斜率压平"),
-      body:
-        t("Six points are missing. <strong>Mean imputation</strong> fills every missing value with the mean of the observed values. Switch below to see what that does to the slope.", "有六个点缺失。<strong>均值填补</strong>把每个缺失值都填成已观测值的均值。切换下面的按钮，看这对斜率有什么影响。"),
-      mount({ stageHost, extraHost, bodyEl }) {
-        let mode = getStepState("w2_traps_s1_mode", "true");
-        const svg = svgEl("svg", { class: "svg-stage" });
-        stageHost.appendChild(svg);
+  const steps = [];
 
-        const strip = el("div", { className: "stat-strip" });
-        const toggle = el("div", { className: "toggle-group", style: "margin-top:8px;" });
-        const bT = el("button", { className: "toggle-btn" + (mode === "true" ? " active" : ""), text: t("True complete data", "真实完整数据") });
-        const bM = el("button", { className: "toggle-btn" + (mode === "mean" ? " active" : ""), text: t("Mean imputation", "均值填补") });
-        toggle.appendChild(bT);
-        toggle.appendChild(bM);
+  // ---------- 1. Problem: two families of treatments ----------
+  steps.push({
+    badge: t("Step 1 · Two Kinds of Fixes", "第 1 步 · 两类处理方法"),
+    badgeTone: "teal",
+    title: t("Delete the gaps, or fill them?", "删掉空格，还是填上空格？"),
+    body: t("2.2 ended with a problem: the data cannot tell us why values are missing. Still, every analysis needs a decision about the empty cells. There are two families of fixes: <strong>delete</strong> the incomplete rows, or <strong>fill in</strong> (impute) the missing values. Switch between them.", "2.2 最后留下一个问题：数据无法告诉我们值为什么缺失。但每次分析都必须决定怎么处理空格。处理方法分两类：<strong>删除</strong>不完整的行，或者<strong>填补</strong>（插补）缺失值。在两者之间切换。"),
+    mount({ stageHost, extraHost }) {
+      stageHost.innerHTML = dataTable4(null) + "<div class='feedback-box ok w3-detail' style='margin-top:8px;'></div>";
+      extraHost.innerHTML = toggleGroup([["del", t("Delete", "删除")], ["fill", t("Fill in", "填补")]], "del") + "<div class='recap-box' style='margin-top:8px;'>" + t("Whichever we choose, the question is the same: <strong>does the fix change the estimate, and does it make the uncertainty (SE) look smaller than it is?</strong>", "无论选哪种，问题都一样：<strong>这种处理会不会改变估计值？会不会让不确定性（SE）看起来比实际更小？</strong>") + "</div>";
+      const det = stageHost.querySelector(".w3-detail");
+      const D = {
+        del: t("<strong>Delete:</strong> drop row 4, because its y is missing. The analysis then uses only rows 1–3.", "<strong>删除：</strong>去掉第 4 行，因为它的 y 缺失。之后的分析只用第 1–3 行。"),
+        fill: t("<strong>Fill in:</strong> keep row 4 and put a guessed value in its empty y cell. All 4 rows are then analysed.", "<strong>填补：</strong>保留第 4 行，在它空着的 y 格子里填一个猜测值。之后分析全部 4 行。"),
+      };
+      bindToggle(extraHost, (k) => { det.innerHTML = D[k]; });
+      det.innerHTML = D.del;
+    },
+  });
 
-        function draw() {
-          const pts = mode === "true" ? TRUE_PTS : MEAN_IMP_PTS;
-          const ols = computeOLS(pts);
-          const { sx, sy, layer } = makePlot(svg, { xDomain: [0, 9], yDomain: [10, 90], xLabel: t("Years of Experience (X)", "工作年限 X"), yLabel: t("Income (Y)", "收入 Y") });
-
-          const trueOls = computeOLS(TRUE_PTS);
-          layer.appendChild(svgEl("line", { x1: sx(0), y1: sy(trueOls.b0), x2: sx(9), y2: sy(trueOls.b0 + trueOls.b1 * 9), stroke: "#8C928C", "stroke-width": 1.6, "stroke-dasharray": "5 4" }));
-          layer.appendChild(svgEl("line", { x1: sx(0), y1: sy(ols.b0), x2: sx(9), y2: sy(ols.b0 + ols.b1 * 9), stroke: mode === "true" ? "#3B5BDB" : "#E03131", "stroke-width": 2.6 }));
-
-          pts.forEach((p) => {
-            layer.appendChild(svgEl("circle", { cx: sx(p.x), cy: sy(p.y), r: p.miss ? 6 : 4.5, fill: p.miss ? (mode === "true" ? "#0CA678" : "#E03131") : "#1F2421", stroke: "#fff", "stroke-width": 1.5 }));
+  // ---------- 2. Deletion methods ----------
+  steps.push({
+    badge: t("Step 2 · Deletion Methods", "第 2 步 · 删除法"),
+    badgeTone: "coral",
+    title: t("Deleting rows throws away observed data too", "删行时，也会丢掉已观测的数据"),
+    body: t("Start with deletion. Eight people, four variables. Switch the method: faded rows or cells are not used. For pairwise deletion, the analysis uses X and Y.", "先看删除法。八个人、四个变量。切换方法：变淡的行或格子不会被使用。成对删除时，分析使用 X 和 Y。"),
+    mount({ stageHost, extraHost }) {
+      stageHost.innerHTML = grid8();
+      extraHost.innerHTML = toggleGroup([["lw", t("Listwise deletion", "整行删除")], ["pw", t("Pairwise deletion", "成对删除")]], "lw") + t("<div class='w3-cards c2'><div class='w3-card bad'><b>Listwise (complete case)</b><span>Use only complete rows.</span></div><div class='w3-card bad'><b>Pairwise (available case)</b><span>For each pair of variables, use the rows where both are observed.</span></div></div>", "<div class='w3-cards c2'><div class='w3-card bad'><b>整行删除（完整个案）</b><span>只使用完整的行。</span></div><div class='w3-card bad'><b>成对删除（可用个案）</b><span>对每一对变量，使用两者都被观测到的行。</span></div></div>");
+      const cells = [...stageHost.querySelectorAll(".w3-grid .c")];
+      const rls = [...stageHost.querySelectorAll(".w3-grid .rl")];
+      const cap = stageHost.querySelector(".w3-cap");
+      const show = (k) => {
+        cells.forEach((c) => c.classList.remove("dim", "hit")); rls.forEach((r) => r.style.opacity = "");
+        let used = 0;
+        G8.forEach((row, r) => {
+          const ok = k === "lw" ? !row.includes(".") : row[0] !== "." && row[1] !== ".";
+          if (ok) used++;
+          cells.filter((c) => +c.dataset.r === r).forEach((c) => {
+            if (k === "lw") c.classList.add(ok ? "hit" : "dim");
+            else c.classList.add((+c.dataset.c < 2 && ok) ? "hit" : "dim");
           });
+          if (!ok && rls[r]) rls[r].style.opacity = "0.35";
+        });
+        cap.innerHTML = k === "lw"
+          ? "<strong>" + used + " / 8</strong> " + t("rows are complete. Rows 2–6 and 8 each lose their observed values too, so listwise deletion is <strong>very wasteful</strong> and loses statistical power.", "行是完整的。第 2–6 行和第 8 行连同已观测的值也一起被丢掉，所以整行删除<strong>非常浪费</strong>，会损失统计功效。")
+          : "<strong>" + used + " / 8</strong> " + t("rows have both X and Y. Another pair, such as X and Z, uses different rows, so estimates can have <strong>different sample sizes</strong>, which can cause computational problems.", "行的 X 和 Y 都有。另一对变量（例如 X 和 Z）会用不同的行，所以各估计的<strong>样本量可能不同</strong>，可能引起计算问题。");
+      };
+      bindToggle(extraHost, show);
+      show("lw");
+    },
+  });
 
-          const varY = pts.reduce((s, p) => s + Math.pow(p.y - ols.meanY, 2), 0) / (pts.length - 1);
-          if (bodyEl) {
-            bodyEl.innerHTML = mode === "true"
-              ? t("This is the <strong>true complete data</strong>: slope ≈ " + ols.b1.toFixed(2) + ", variance of Y ≈ " + varY.toFixed(0) + ". The 6 green points are missing in our data. Switch to mean imputation to fill them with the observed mean <strong>Ȳ_obs = 33.75</strong>.", "这是<strong>真实完整数据</strong>：斜率 ≈ " + ols.b1.toFixed(2) + "，Y 的方差 ≈ " + varY.toFixed(0) + "。6 个绿色点在我们的数据中是缺失的。切到均值填补，用已观测均值 <strong>Ȳ_obs = 33.75</strong> 填上它们。")
-              : t("<strong>After mean imputation:</strong> all 6 missing points sit on Ȳ_obs = 33.75. The variance of Y drops to <strong>" + varY.toFixed(0) + "</strong>, and the slope flattens to <strong>" + ols.b1.toFixed(2) + "</strong>.", "<strong>均值填补之后：</strong>6 个缺失点都落在 Ȳ_obs = 33.75 上。Y 的方差降到 <strong>" + varY.toFixed(0) + "</strong>，斜率被压平到 <strong>" + ols.b1.toFixed(2) + "</strong>。");
-          }
-          strip.innerHTML = "";
-          strip.appendChild(el("div", { className: `stat-pill ${mode === "true" ? "good" : "warn"}` }, [el("span", { className: "k", text: t("Estimated slope β̂₁", "估计斜率 β̂₁") }), el("span", { className: "v", text: ols.b1.toFixed(2) })]));
-          strip.appendChild(el("div", { className: `stat-pill ${mode === "true" ? "" : "warn"}` }, [el("span", { className: "k", text: t("Variance of Y", "Y 的方差") }), el("span", { className: "v", text: varY.toFixed(0) })]));
-          strip.appendChild(el("div", { className: "stat-pill" }, [el("span", { className: "k", text: t("Verdict", "结论") }), el("span", { className: "v", text: mode === "true" ? t("Unbiased", "真实无偏") : t("Severely distorted!", "严重扭曲！") })]));
+  // ---------- 3. Deletion and the mechanism ----------
+  steps.push({
+    badge: t("Step 3 · Deletion and the Mechanism", "第 3 步 · 删除法与缺失机制"),
+    badgeTone: "coral",
+    title: t("Are the rows that stay a fair sample?", "留下的行是不是一个公平的样本？"),
+    body: t("Deleting rows is safe only if the rows that stay look like the rows that go. Whether that is true depends on the mechanism from 2.2. Switch the mechanism.", "只有当留下的行和被删掉的行差不多时，删行才安全。这一点是否成立，取决于 2.2 讲的缺失机制。切换机制。"),
+    mount({ stageHost, extraHost }) {
+      stageHost.innerHTML = "<div class='w3-cards c1 w23-mech'></div><div class='feedback-box ok w3-detail' style='margin-top:8px;'></div>";
+      extraHost.innerHTML = toggleGroup([["mcar", "MCAR"], ["mar", "MAR"], ["mnar", "MNAR"]], "mcar") + "<div class='recap-box' style='margin-top:8px;'>" + t("So both claims are false: “Listwise deletion will <strong>always</strong> bias the estimates” (it does not under MCAR), and “Listwise deletion is always a good way to deal with <strong>MAR</strong> data.” Even under MCAR it wastes data, so it is usually less precise than MI.", "所以两种说法都是错的：“整行删除<strong>总是</strong>使估计有偏”（MCAR 下不会），以及“整行删除总是处理 <strong>MAR</strong> 数据的好方法”。即使在 MCAR 下，它也浪费数据，所以通常不如 MI 精确。") + "</div>";
+      const box = stageHost.querySelector(".w23-mech");
+      const det = stageHost.querySelector(".w3-detail");
+      const D = {
+        mcar: [t("Missingness depends on nothing", "缺失与任何东西都无关"), t("The complete rows are a <strong>random subset</strong> of all rows.", "完整的行是所有行的一个<strong>随机子集</strong>。"), t("<strong>Unbiased</strong>, but less precise: fewer rows means less power.", "<strong>无偏</strong>，但不够精确：行数变少，统计功效下降。"), "good"],
+        mar: [t("Missingness depends on observed variables", "缺失依赖于已观测变量"), t("The complete rows differ <strong>systematically</strong> from the deleted rows.", "完整的行与被删掉的行有<strong>系统性</strong>差异。"), t("<strong>Biased</strong> estimates.", "估计<strong>有偏</strong>。"), "bad"],
+        mnar: [t("Missingness depends on the missing value itself", "缺失依赖于缺失值本身"), t("The rows that stay are selected by the very values we cannot see.", "留下哪些行，恰恰由我们看不到的值决定。"), t("<strong>Biased</strong> estimates.", "估计<strong>有偏</strong>。"), "bad"],
+      };
+      const show = (k) => {
+        const d = D[k];
+        box.innerHTML = "<div class='w3-card'><b>" + k.toUpperCase() + ": " + d[0] + "</b><span>↓ " + d[1] + "</span></div><div class='w3-card " + d[3] + "'><b>" + t("Deletion", "删除法") + "</b><span>" + d[2] + "</span></div>";
+        det.innerHTML = k === "mcar"
+          ? t("Under MCAR the missing rows are missing by chance, so dropping them does not change what the sample represents.", "在 MCAR 下，缺失的行是偶然缺失的，所以删掉它们不会改变样本代表的总体。")
+          : t("Because both methods are biased unless MCAR holds, the course lists listwise and pairwise deletion as <strong>bad methods</strong>.", "因为除非 MCAR 成立，否则两种方法都有偏，所以课程把整行删除和成对删除列为<strong>不好的方法</strong>。");
+      };
+      bindToggle(extraHost, show);
+      show("mcar");
+    },
+  });
+
+  // ---------- 4. Mean substitution ----------
+  steps.push({
+    badge: t("Step 4 · Mean Substitution", "第 4 步 · 均值替代"),
+    badgeTone: "coral",
+    title: t("Filling with the mean weakens the relationship", "用均值填补，会削弱变量间的关系"),
+    body: t("If deleting wastes data, fill the gaps instead. The simplest fill is <strong>(unconditional) mean substitution</strong>: replace every missing y with Ȳobs, the mean of the observed y values. Use the 4-row example: rows 1–3 are (0, 0), (1, 2), (2, 1); row 4 has x = 3 and y missing.", "如果删除会浪费数据，那就改成填补空格。最简单的填法是<strong>（无条件）均值替代</strong>：把每个缺失的 y 都换成 Ȳobs，即已观测 y 的均值。用 4 行的例子：第 1–3 行是 (0, 0)、(1, 2)、(2, 1)；第 4 行 x = 3，y 缺失。"),
+    mount({ stageHost, extraHost }) {
+      stageHost.innerHTML = "<div class='w23-plot'></div><div class='stat-strip w3-stats'></div>";
+      extraHost.innerHTML = toggleGroup([["obs", t("Before filling", "填补前")], ["mean", t("Mean substitution", "均值替代")]], "obs") + "<div class='w23-calc'></div><div class='feedback-box ok w3-detail' style='margin-top:8px;'></div>";
+      const plot = stageHost.querySelector(".w23-plot");
+      const strip = stageHost.querySelector(".w3-stats");
+      const calc = extraHost.querySelector(".w23-calc");
+      const det = extraHost.querySelector(".w3-detail");
+      const pill = (k, v, cls) => "<div class='stat-pill " + cls + "'><span class='k'>" + k + "</span><span class='v'>" + v + "</span></div>";
+      const show = (k) => {
+        const fill = k === "mean" ? "mean" : null;
+        plot.innerHTML = plot4(fill, false) + legend4(fill);
+        const o = fill ? ols([...OBS4, [X4, FILLS.mean]]) : FIT;
+        strip.innerHTML = pill(t("Filled value", "填入值"), fill ? num(FILLS.mean) : "—", "") + pill(t("Slope", "斜率"), f2(o.b1), fill ? "warn" : "") + pill(t("Correlation r", "相关系数 r"), f3(o.r), fill ? "warn" : "");
+        calc.innerHTML = "<div class='w3-cap' style='margin-top:6px;'>" + (fill ? t("Slope after filling row 4 with the mean:", "用均值填补第 4 行后的斜率：") : t("Slope of the observed rows:", "已观测行的斜率：")) + "</div>" + devTable(fill);
+        det.innerHTML = fill
+          ? t("<strong>Ȳobs = (0 + 2 + 1) / 3 = 1</strong>, so row 4 is filled with 1. The filled point ignores x and lies on the flat line y = 1. It adds no upward trend, so the slope drops from 0.50 to <strong>0.20</strong> and r from 0.500 to <strong>0.316</strong>. This <strong>negatively biases</strong> slopes and correlations: it <strong>attenuates</strong> (weakens) linear association.", "<strong>Ȳobs = (0 + 2 + 1) / 3 = 1</strong>，所以第 4 行填 1。填入的点不考虑 x，落在水平线 y = 1 上。它不带来任何上升趋势，所以斜率从 0.50 降到 <strong>0.20</strong>，r 从 0.500 降到 <strong>0.316</strong>。这会使斜率和相关系数<strong>产生负向偏差</strong>：<strong>削弱</strong>（attenuates）线性关联。")
+          : t("The observed rows rise with x: the slope is 0.50. Row 4 is still empty.", "已观测行随 x 上升：斜率是 0.50。第 4 行仍然空着。");
+      };
+      bindToggle(extraHost, show);
+      show("obs");
+    },
+  });
+
+  // ---------- 10. Averaging and LOCF ----------
+  steps.push({
+    badge: t("Step 5 · Two Special Simple Fills", "第 5 步 · 两种特殊的简单填法"),
+    badgeTone: "coral",
+    title: t("Averaging items and carrying values forward also assume too much", "题项平均和前移填补同样假设太多"),
+    body: t("Mean substitution is not the only simple fill. Two more appear in questionnaires and follow-up studies. Neither uses a model, and each hides a strong assumption.", "均值替代不是唯一的简单填法。问卷研究和追踪研究中还有两种简单填法。它们都不用模型，而且各自隐藏着一个很强的假设。"),
+    mount({ stageHost, extraHost }) {
+      stageHost.innerHTML =
+        "<div class='w3-card bad' style='margin-bottom:6px;'><b>" + t("Averaging available items (person-mean imputation)", "对可用题项求平均（个人均值插补）") + "</b></div>" +
+        t("<div class='w3-grid' style='grid-template-columns:repeat(4, minmax(0, 1fr))'><div class='h'>Item 1</div><div class='h'>Item 2</div><div class='h'>Item 3</div><div class='h'>Score</div><div class='c'>4</div><div class='c na'>NA</div><div class='c'>2</div><div class='c hit'>3</div></div>", "<div class='w3-grid' style='grid-template-columns:repeat(4, minmax(0, 1fr))'><div class='h'>题项 1</div><div class='h'>题项 2</div><div class='h'>题项 3</div><div class='h'>得分</div><div class='c'>4</div><div class='c na'>NA</div><div class='c'>2</div><div class='c hit'>3</div></div>") +
+        "<div class='w3-cap'>" + t("Score = (4 + 2) / 2 = 3, using only the answered items.", "得分 = (4 + 2) / 2 = 3，只用已回答的题项。") + "</div>" +
+        "<div class='w3-card bad' style='margin:10px 0 6px;'><b>" + t("Last observation carried forward (LOCF)", "末次观测值前移（LOCF）") + "</b></div>" +
+        t("<div class='w3-grid' style='grid-template-columns:repeat(4, minmax(0, 1fr))'><div class='h'>Time 1</div><div class='h'>Time 2</div><div class='h'>Time 3</div><div class='h'>Time 4</div><div class='c'>3</div><div class='c'>5</div><div class='c hit'>5</div><div class='c hit'>5</div></div>", "<div class='w3-grid' style='grid-template-columns:repeat(4, minmax(0, 1fr))'><div class='h'>时间 1</div><div class='h'>时间 2</div><div class='h'>时间 3</div><div class='h'>时间 4</div><div class='c'>3</div><div class='c'>5</div><div class='c hit'>5</div><div class='c hit'>5</div></div>") +
+        "<div class='w3-cap'>" + t("After time 2 the person drops out, so the last value 5 is copied forward.", "时间 2 之后此人退出，于是把最后的值 5 往后复制。") + "</div>";
+      extraHost.innerHTML = t("<div class='w3-cards c2'><div class='w3-card bad'><b>Averaging is valid only if</b><span>the missing data are MCAR, and each item contributes equally to the aggregate score.</span></div><div class='w3-card bad'><b>LOCF assumes</b><span>dropouts would keep their last known value. If people would have kept changing, it attenuates estimates of growth or development.</span></div></div>", "<div class='w3-cards c2'><div class='w3-card bad'><b>题项平均只有在以下条件成立时才有效</b><span>缺失数据是 MCAR，且每个题项对合成得分的贡献相同。</span></div><div class='w3-card bad'><b>LOCF 假设</b><span>退出者会保持最后已知的值。如果这些人本来会继续变化，它就会削弱对成长或发展的估计。</span></div></div>");
+    },
+  });
+
+  // ---------- 5. Deterministic regression imputation ----------
+  steps.push({
+    badge: t("Step 6 · Deterministic Regression Imputation", "第 6 步 · 确定性回归插补"),
+    badgeTone: "coral",
+    title: t("Using x helps, but the point lands exactly on the line", "利用 x 有帮助，但填入的点正好落在直线上"),
+    body: t("All three simple fills ignore, or assume away, the link between variables. Mean substitution ignored x. <strong>Deterministic regression imputation</strong> (conditional mean substitution) uses it: fit a line to the observed rows and fill Ymis with the predicted value Ŷmis. Compare it with the mean fill.", "这三种简单填法都忽略了变量之间的联系，或者假设它不存在。均值替代不考虑 x。<strong>确定性回归插补</strong>（条件均值替代）会利用 x：对已观测行拟合一条直线，用预测值 Ŷmis 填补 Ymis。把它和均值填补比较。"),
+    mount({ stageHost, extraHost }) {
+      stageHost.innerHTML = "<div class='w23-plot'></div><div class='stat-strip w3-stats'></div>";
+      extraHost.innerHTML = toggleGroup([["mean", t("Mean substitution", "均值替代")], ["det", t("Deterministic regression", "确定性回归插补")]], "det") + slopeTable(["obs", "mean", "det"]) + "<div class='feedback-box ok w3-detail' style='margin-top:8px;'></div>";
+      const plot = stageHost.querySelector(".w23-plot");
+      const strip = stageHost.querySelector(".w3-stats");
+      const det = extraHost.querySelector(".w3-detail");
+      const pill = (k, v, cls) => "<div class='stat-pill " + cls + "'><span class='k'>" + k + "</span><span class='v'>" + v + "</span></div>";
+      const show = (k) => {
+        plot.innerHTML = plot4(k, true) + legend4(k);
+        const o = ols([...OBS4, [X4, FILLS[k]]]);
+        strip.innerHTML = pill(t("Filled value", "填入值"), num(FILLS[k]), "") + pill(t("Slope", "斜率"), f2(o.b1), "warn") + pill(t("Correlation r", "相关系数 r"), f3(o.r), "warn");
+        det.innerHTML = k === "det"
+          ? t("The line through the observed rows is ŷ = 0.5 + 0.5x, so Ŷmis = 0.5 + 0.5 × 3 = <strong>2</strong>. The slope stays 0.50, but the filled point sits exactly on the line, as if the line predicted perfectly. So r rises from 0.500 to <strong>0.674</strong>. This <strong>positively biases</strong> slopes and correlations: it <strong>inflates</strong> linear association. The open green circle is the true value, 2.5, which nobody knows in real data.", "穿过已观测行的直线是 ŷ = 0.5 + 0.5x，所以 Ŷmis = 0.5 + 0.5 × 3 = <strong>2</strong>。斜率保持 0.50，但填入的点正好在直线上，好像直线预测得完美无缺。因此 r 从 0.500 升到 <strong>0.674</strong>。这会使斜率和相关系数<strong>产生正向偏差</strong>：<strong>夸大</strong>（inflates）线性关联。绿色空心圆是真实值 2.5，在真实数据中没有人知道它。")
+          : t("<strong>Mean substitution:</strong> row 4 is filled with 1, on the flat line y = 1, so the slope and r go down.", "<strong>均值替代：</strong>第 4 行填 1，落在水平线 y = 1 上，所以斜率和 r 都下降。");
+      };
+      bindToggle(extraHost, show);
+      show("det");
+    },
+  });
+
+  // ---------- 6. Stochastic regression imputation ----------
+  steps.push({
+    badge: t("Step 7 · Stochastic Regression Imputation", "第 7 步 · 随机回归插补"),
+    badgeTone: "teal",
+    title: t("Add noise so the filled point is not glued to the line", "加上随机噪声，让填入的点不粘在直线上"),
+    body: t("The deterministic fill was too perfect because real points scatter around the line. <strong>Stochastic regression imputation</strong> puts that scatter back: fill Ymis with Ŷmis <strong>plus some random noise</strong>.", "确定性插补太完美了，因为真实的点会散布在直线周围。<strong>随机回归插补</strong>把这种散布加回来：用 Ŷmis <strong>加上一些随机噪声</strong>来填 Ymis。"),
+    mount({ stageHost, extraHost }) {
+      stageHost.innerHTML = "<div class='w23-plot'></div><div class='stat-strip w3-stats'></div>";
+      extraHost.innerHTML = toggleGroup([["det", t("Deterministic", "确定性")], ["sto", t("Stochastic", "随机")]], "sto") + slopeTable(["obs", "det", "sto"]) + "<div class='feedback-box ok w3-detail' style='margin-top:8px;'></div>";
+      const plot = stageHost.querySelector(".w23-plot");
+      const strip = stageHost.querySelector(".w3-stats");
+      const det = extraHost.querySelector(".w3-detail");
+      const pill = (k, v, cls) => "<div class='stat-pill " + cls + "'><span class='k'>" + k + "</span><span class='v'>" + v + "</span></div>";
+      const show = (k) => {
+        plot.innerHTML = plot4(k, true) + legend4(k);
+        const o = ols([...OBS4, [X4, FILLS[k]]]);
+        strip.innerHTML = pill(t("Filled value", "填入值"), num(FILLS[k]), "") + pill(t("Slope", "斜率"), f2(o.b1), "") + pill(t("Correlation r", "相关系数 r"), f3(o.r), "");
+        det.innerHTML = k === "sto"
+          ? t("Here the noise is the residual of row 1: 0 − (0.5 + 0.5 × 0) = <strong>−0.5</strong>. So the filled value is 2 + (−0.5) = <strong>1.5</strong>, off the line. Another draw would give another value. The scatter is kept, so r = 0.529 is close to 0.500. The course calls this the <strong>okay</strong> method: it gives unbiased estimates and predictions <strong>if MAR or MCAR holds</strong>, and it is computationally efficient. The next step shows its remaining problem.", "这里的噪声取第 1 行的残差：0 − (0.5 + 0.5 × 0) = <strong>−0.5</strong>。所以填入值是 2 + (−0.5) = <strong>1.5</strong>，不在直线上。换一次抽取会得到另一个值。散布被保留下来，所以 r = 0.529，接近 0.500。课程称它为<strong>尚可</strong>的方法：<strong>如果 MAR 或 MCAR 成立</strong>，它给出无偏的估计和预测，而且计算高效。下一步说明它剩下的问题。")
+          : t("<strong>Deterministic:</strong> the filled point is exactly Ŷmis = 2, on the line, so r is inflated to 0.674.", "<strong>确定性：</strong>填入的点正好是 Ŷmis = 2，在直线上，所以 r 被夸大到 0.674。");
+      };
+      bindToggle(extraHost, show);
+      show("sto");
+    },
+  });
+
+  // ---------- 7. Why one stochastic imputation is only okay ----------
+  steps.push({
+    badge: t("Step 8 · One Fill Is Not Enough", "第 8 步 · 只填一次还不够"),
+    badgeTone: "coral",
+    title: t("A filled value is a guess, but the analysis treats it as real", "填入的值是猜测，但分析把它当成真实数据"),
+    body: t("Stochastic imputation gives unbiased estimates, yet the course rates it only okay. The reason is the <strong>standard error (SE)</strong>: the SE says how much an estimate would vary across samples. Press the button to fill row 4 again.", "随机插补给出无偏的估计，但课程只把它评为尚可。原因在<strong>标准误（SE）</strong>：SE 表示估计值在不同样本间会有多大变动。按按钮，再填一次第 4 行。"),
+    mount({ stageHost, extraHost }) {
+      const noises = [-0.5, 0.5, 0, -0.5, 0.5];
+      let i = 0;
+      stageHost.innerHTML = "<div class='w23-draws'></div><div class='stat-strip w3-stats'></div>";
+      extraHost.innerHTML = "<div class='toggle-group w3-toggle'><button class='toggle-btn w23-again'>" + t("Fill row 4 again ▶", "再填一次第 4 行 ▶") + "</button></div><div class='feedback-box ok w3-detail' style='margin-top:8px;'></div><div class='recap-box' style='margin-top:8px;'>" + t("So one stochastic imputation <strong>attenuates the SEs</strong> (makes them too small), and that leads to <strong>wrong inferences</strong>: a result can look significant when it is not.", "所以一次随机插补会<strong>削弱 SE</strong>（使它偏小），从而导致<strong>错误的推断</strong>：结果可能在并不显著时显得显著。") + "</div>";
+      const draws = stageHost.querySelector(".w23-draws");
+      const strip = stageHost.querySelector(".w3-stats");
+      const det = extraHost.querySelector(".w3-detail");
+      const render = () => {
+        let h = "<div class='w2-tblwrap'><table class='w2-tbl'><tr><th>" + t("Fill", "第几次填补") + "</th><th>" + t("Noise", "噪声") + "</th><th>" + t("Filled value = 2 + noise", "填入值 = 2 + 噪声") + "</th><th>" + t("Slope", "斜率") + "</th></tr>";
+        for (let j = 0; j <= i; j++) {
+          const v = YHAT + noises[j];
+          const o = ols([...OBS4, [X4, v]]);
+          h += "<tr><td>" + (j + 1) + "</td><td>" + num(noises[j]) + "</td><td>" + num(v) + "</td><td>" + f2(o.b1) + "</td></tr>";
         }
-        bT.onclick = () => { mode = setStepState("w2_traps_s1_mode", "true"); bT.classList.add("active"); bM.classList.remove("active"); draw(); };
-        bM.onclick = () => { mode = setStepState("w2_traps_s1_mode", "mean"); bM.classList.add("active"); bT.classList.remove("active"); draw(); };
-        draw();
-      },
+        draws.innerHTML = h + "</table></div>";
+        const slopes = [];
+        for (let j = 0; j <= i; j++) slopes.push(ols([...OBS4, [X4, YHAT + noises[j]]]).b1);
+        strip.innerHTML = "<div class='stat-pill'><span class='k'>" + t("Different slopes so far", "目前得到的不同斜率") + "</span><span class='v'>" + [...new Set(slopes.map(f2))].join(" · ") + "</span></div>";
+        det.innerHTML = i === 0
+          ? t("First fill: noise −0.5 gives 1.5, and the slope is 0.35. Press the button to see other plausible fills.", "第一次填补：噪声 −0.5 得到 1.5，斜率是 0.35。按按钮看其他合理的填法。")
+          : t("Each draw of the noise gives a different filled value and a different slope. After one fill, the analysis keeps only one of these results and treats the filled value as if it had been observed. It ignores that other fills were possible, so the SE comes out <strong>too small</strong>.", "每次抽取的噪声不同，填入值和斜率也不同。只填一次后，分析只保留其中一个结果，并把填入值当作真实观测。它忽略了其他填法的可能性，所以 SE <strong>偏小</strong>。");
+      };
+      extraHost.querySelector(".w23-again").onclick = () => { i = (i + 1) % noises.length; render(); };
+      render();
     },
-    {
-      badge: t("Step 2 · Observed Rows", "第 2 步 · 只用观测行"),
-      badgeTone: "teal",
-      title: t("Start from the rows we did observe", "先从我们观测到的行出发"),
-      body:
-        t("Step 1 filled gaps with the mean. Regression imputation uses the relationship with another variable instead. Here rows 1–3 are observed: (0, 0), (1, 2), (2, 1). Row 4 has x = 3, but y is missing.", "第 1 步用均值填补空格。回归插补则利用与另一个变量的关系。这里第 1–3 行是观测到的：(0, 0)、(1, 2)、(2, 1)。第 4 行 x = 3，但 y 缺失。"),
-      mount({ stageHost, extraHost, unlock }) {
-        stageHost.innerHTML = `<div class='w2-imp'></div><div class='stat-strip w3-stats'></div><div class='feedback-box ok w3-detail'></div>`;
-        extraHost.innerHTML = `<div class='toggle-group w3-toggle'><button class='toggle-btn active' data-k='obs'>${t("Observed only", "只用观测行")}</button></div><div class='formula-box' style='margin-top:8px;'>${t("The next two steps fill row 4 in different ways and compare the slope.", "接下来两步用不同方式填第 4 行，并比较斜率。")}</div>`;
-        const SVG = {"obs":"<svg class='svg-stage' viewBox='0 0 300 170' style='max-width:320px;display:block;margin:0 auto;'><line x1='34' y1='140' x2='286' y2='140' stroke='#BDB9AE'/><line x1='34' y1='14' x2='34' y2='140' stroke='#BDB9AE'/><text x='34' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>0</text><text x='108.11764705882354' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>1</text><text x='182.23529411764707' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>2</text><text x='256.3529411764706' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>3</text><text x='28' y='143' text-anchor='end' font-size='10' fill='#5F6660'>0</text><text x='28' y='94.53846153846155' text-anchor='end' font-size='10' fill='#5F6660'>1</text><text x='28' y='46.07692307692308' text-anchor='end' font-size='10' fill='#5F6660'>2</text><text x='160' y='168' text-anchor='middle' font-size='10' fill='#5F6660'>x</text><text x='10' y='77' text-anchor='middle' font-size='10' fill='#5F6660'>y</text><line x1='34' y1='115.76923076923077' x2='278.5882352941177' y2='35.80769230769232' stroke='#3B5BDB' stroke-width='2'/><circle cx='34' cy='140' r='5' fill='#1F2421' stroke='#fff'/><circle cx='108.11764705882354' cy='43.07692307692308' r='5' fill='#1F2421' stroke='#fff'/><circle cx='182.23529411764707' cy='91.53846153846155' r='5' fill='#1F2421' stroke='#fff'/><circle cx='256.3529411764706' cy='43.07692307692308' r='6.5' fill='none' stroke='#E03131' stroke-width='1.5' stroke-dasharray='3 2'/><text x='246.3529411764706' y='34.07692307692308' text-anchor='end' font-size='10' fill='#E03131' font-weight='700'>NA</text></svg>","mean":"<svg class='svg-stage' viewBox='0 0 300 170' style='max-width:320px;display:block;margin:0 auto;'><line x1='34' y1='140' x2='286' y2='140' stroke='#BDB9AE'/><line x1='34' y1='14' x2='34' y2='140' stroke='#BDB9AE'/><text x='34' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>0</text><text x='108.11764705882354' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>1</text><text x='182.23529411764707' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>2</text><text x='256.3529411764706' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>3</text><text x='28' y='143' text-anchor='end' font-size='10' fill='#5F6660'>0</text><text x='28' y='94.53846153846155' text-anchor='end' font-size='10' fill='#5F6660'>1</text><text x='28' y='46.07692307692308' text-anchor='end' font-size='10' fill='#5F6660'>2</text><text x='160' y='168' text-anchor='middle' font-size='10' fill='#5F6660'>x</text><text x='10' y='77' text-anchor='middle' font-size='10' fill='#5F6660'>y</text><line x1='34' y1='115.76923076923077' x2='278.5882352941177' y2='35.80769230769232' stroke='#3B5BDB' stroke-width='2'/><line x1='34' y1='91.53846153846155' x2='278.5882352941177' y2='91.53846153846155' stroke='#E8590C' stroke-width='1.5' stroke-dasharray='5 4'/><circle cx='34' cy='140' r='5' fill='#1F2421' stroke='#fff'/><circle cx='108.11764705882354' cy='43.07692307692308' r='5' fill='#1F2421' stroke='#fff'/><circle cx='182.23529411764707' cy='91.53846153846155' r='5' fill='#1F2421' stroke='#fff'/><circle cx='256.3529411764706' cy='91.53846153846155' r='6.5' fill='#E03131' stroke='#fff' stroke-width='1.5'/><text x='265.3529411764706' y='85.53846153846155' font-size='10' fill='#E03131' font-weight='700'>1</text></svg>","det":"<svg class='svg-stage' viewBox='0 0 300 170' style='max-width:320px;display:block;margin:0 auto;'><line x1='34' y1='140' x2='286' y2='140' stroke='#BDB9AE'/><line x1='34' y1='14' x2='34' y2='140' stroke='#BDB9AE'/><text x='34' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>0</text><text x='108.11764705882354' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>1</text><text x='182.23529411764707' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>2</text><text x='256.3529411764706' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>3</text><text x='28' y='143' text-anchor='end' font-size='10' fill='#5F6660'>0</text><text x='28' y='94.53846153846155' text-anchor='end' font-size='10' fill='#5F6660'>1</text><text x='28' y='46.07692307692308' text-anchor='end' font-size='10' fill='#5F6660'>2</text><text x='160' y='168' text-anchor='middle' font-size='10' fill='#5F6660'>x</text><text x='10' y='77' text-anchor='middle' font-size='10' fill='#5F6660'>y</text><line x1='34' y1='115.76923076923077' x2='278.5882352941177' y2='35.80769230769232' stroke='#3B5BDB' stroke-width='2'/><circle cx='34' cy='140' r='5' fill='#1F2421' stroke='#fff'/><circle cx='108.11764705882354' cy='43.07692307692308' r='5' fill='#1F2421' stroke='#fff'/><circle cx='182.23529411764707' cy='91.53846153846155' r='5' fill='#1F2421' stroke='#fff'/><circle cx='256.3529411764706' cy='43.07692307692308' r='6.5' fill='#E03131' stroke='#fff' stroke-width='1.5'/><text x='265.3529411764706' y='37.07692307692308' font-size='10' fill='#E03131' font-weight='700'>2</text></svg>","sto":"<svg class='svg-stage' viewBox='0 0 300 170' style='max-width:320px;display:block;margin:0 auto;'><line x1='34' y1='140' x2='286' y2='140' stroke='#BDB9AE'/><line x1='34' y1='14' x2='34' y2='140' stroke='#BDB9AE'/><text x='34' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>0</text><text x='108.11764705882354' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>1</text><text x='182.23529411764707' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>2</text><text x='256.3529411764706' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>3</text><text x='28' y='143' text-anchor='end' font-size='10' fill='#5F6660'>0</text><text x='28' y='94.53846153846155' text-anchor='end' font-size='10' fill='#5F6660'>1</text><text x='28' y='46.07692307692308' text-anchor='end' font-size='10' fill='#5F6660'>2</text><text x='160' y='168' text-anchor='middle' font-size='10' fill='#5F6660'>x</text><text x='10' y='77' text-anchor='middle' font-size='10' fill='#5F6660'>y</text><line x1='34' y1='115.76923076923077' x2='278.5882352941177' y2='35.80769230769232' stroke='#3B5BDB' stroke-width='2'/><circle cx='34' cy='140' r='5' fill='#1F2421' stroke='#fff'/><circle cx='108.11764705882354' cy='43.07692307692308' r='5' fill='#1F2421' stroke='#fff'/><circle cx='182.23529411764707' cy='91.53846153846155' r='5' fill='#1F2421' stroke='#fff'/><circle cx='256.3529411764706' cy='67.3076923076923' r='6.5' fill='#E03131' stroke='#fff' stroke-width='1.5'/><text x='265.3529411764706' y='61.30769230769231' font-size='10' fill='#E03131' font-weight='700'>1.5</text></svg>"};
-        const INFO = { obs: t("<strong>Observed rows only.</strong> The mean of the observed y values is Ȳobs = (0 + 2 + 1) / 3 = <strong>1</strong>. The line fitted to them is ŷ = 0.5 + 0.5x. At x = 3 it predicts 0.5 + 0.5 × 3 = <strong>2</strong>, written Ŷmis.", "<strong>只用观测到的行。</strong>已观测 y 的均值是 Ȳobs = (0 + 2 + 1) / 3 = <strong>1</strong>。拟合它们的直线是 ŷ = 0.5 + 0.5x。在 x = 3 处预测 0.5 + 0.5 × 3 = <strong>2</strong>，记作 Ŷmis。") };
-        const STAT = {"obs":["—","0.50","0.500",""]};
-        const host = stageHost.querySelector('.w2-imp');
-        const strip = stageHost.querySelector('.w3-stats');
-        const det = stageHost.querySelector('.w3-detail');
-        const bs = [...extraHost.querySelectorAll('.toggle-btn')];
-        const pill = (k, v, cls) => `<div class=stat-pill ${cls}><span class=k>${k}</span><span class=v>${v}</span></div>`;
-        const show = (k) => { host.innerHTML = SVG[k]; det.innerHTML = INFO[k]; const st = STAT[k]; strip.innerHTML = pill(t("Filled value", "填入值"), st[0], '') + pill(t("Slope", "斜率"), st[1], st[3]) + pill(t("Correlation", "相关系数"), st[2], st[3]); bs.forEach((b) => b.classList.toggle('active', b.dataset.k === k)); };
-        bs.forEach((b) => b.onclick = () => show(b.dataset.k));
-        show("obs");
-      },
+  });
+
+  // ---------- 8. Multiple imputation ----------
+  steps.push({
+    badge: t("Step 9 · Multiple Imputation", "第 9 步 · 多重插补"),
+    badgeTone: "teal",
+    title: t("Fill several times and let the results disagree", "填补多次，让结果之间产生差异"),
+    body: t("If one fill hides the uncertainty, keep several fills. <strong>Multiple imputation (MI)</strong> replaces the missing values with <strong>M plausible estimates</strong>. Step through the three phases.", "如果只填一次会掩盖不确定性，那就保留多次填补。<strong>多重插补（MI）</strong>用 <strong>M 个合理的估计</strong>替换缺失值。按顺序看三个阶段。"),
+    mount({ stageHost, extraHost }) {
+      let ph = 1;
+      const noises = [-0.5, 0.5, 0];
+      stageHost.innerHTML = "<div class='w23-mi'></div>";
+      extraHost.innerHTML = "<div class='toggle-group w3-toggle'><button class='toggle-btn w23-prev'>◀ " + t("Back", "上一步") + "</button><button class='toggle-btn w23-next'>" + t("Next phase", "下一阶段") + " ▶</button></div><div class='feedback-box ok w3-detail' style='margin-top:8px;'></div><div class='recap-box' style='margin-top:8px;'>" + t("MI is a <strong>good</strong> method: unbiased estimates and predictions <strong>if MAR or MCAR holds</strong>, and <strong>accurate SEs</strong>. Its cost: it is computationally expensive. From 2.2: always use MI, because it does not hurt under MCAR or MNAR.", "MI 是<strong>好</strong>的方法：<strong>如果 MAR 或 MCAR 成立</strong>，估计和预测无偏，而且 <strong>SE 准确</strong>。代价是计算成本高。回顾 2.2：总是使用 MI，因为在 MCAR 或 MNAR 下它也没有坏处。") + "</div>";
+      const box = stageHost.querySelector(".w23-mi");
+      const det = extraHost.querySelector(".w3-detail");
+      const slopes = noises.map((nz) => ols([...OBS4, [X4, YHAT + nz]]).b1);
+      const render = () => {
+        let h = "<div class='w3-cards c1'>";
+        for (let m = 0; m < 3; m++) {
+          h += "<div class='w3-card" + (ph >= 1 ? " info" : "") + "'><b>" + t("Completed dataset", "完整数据集") + " " + (m + 1) + "</b><span>" + t("row 4 filled with", "第 4 行填入") + " 2 + (" + num(noises[m]) + ") = " + num(YHAT + noises[m]) + (ph >= 2 ? " → " + t("slope", "斜率") + " <strong>" + f2(slopes[m]) + "</strong>" : "") + "</span></div>";
+        }
+        h += "</div>";
+        if (ph >= 3) {
+          const mean = slopes.reduce((s, v) => s + v, 0) / 3;
+          h += "<div class='formula-box' style='margin-top:6px;'>" + t("Pooled slope = (", "合并斜率 = (") + slopes.map(f2).join(" + ") + ") / 3 = <strong>" + f2(mean) + "</strong><br>" + t("The slopes range from ", "斜率范围从 ") + f2(Math.min(...slopes)) + t(" to ", " 到 ") + f2(Math.max(...slopes)) + t(". This spread between datasets is the uncertainty that one fill hides, and pooling adds it to the SE.", "。数据集之间的这种差异，就是只填一次时被隐藏的不确定性，合并时会把它加进 SE。") + "</div>";
+        }
+        box.innerHTML = h;
+        det.innerHTML = ph === 1
+          ? t("<strong>Phase 1 · Impute:</strong> repeat stochastic regression imputation M times (here M = 3), each time with new noise. This gives M completed datasets.", "<strong>阶段 1 · 插补：</strong>把随机回归插补重复 M 次（这里 M = 3），每次用新的噪声。得到 M 个完整数据集。")
+          : ph === 2
+            ? t("<strong>Phase 2 · Analyse:</strong> run the same analysis on each completed dataset.", "<strong>阶段 2 · 分析：</strong>在每个完整数据集上做同样的分析。")
+            : t("<strong>Phase 3 · Pool:</strong> combine the M results into one estimate. Because the results differ, the pooled SE includes the uncertainty from the missing values.", "<strong>阶段 3 · 合并：</strong>把 M 个结果合成一个估计。因为各结果不同，合并后的 SE 包含了缺失值带来的不确定性。");
+      };
+      extraHost.querySelector(".w23-next").onclick = () => { ph = Math.min(3, ph + 1); render(); };
+      extraHost.querySelector(".w23-prev").onclick = () => { ph = Math.max(1, ph - 1); render(); };
+      render();
     },
-    {
-      badge: t("Step 3 · Mean vs Deterministic", "第 3 步 · 均值 vs 确定性回归"),
-      badgeTone: "teal",
-      title: t("Where the filled point lands changes the slope", "填入的点落在哪里，会改变斜率"),
-      body:
-        t("Switch between the two ways of filling row 4, and watch the filled point and the slope.", "在两种填第 4 行的方式之间切换，观察填入的点和斜率。"),
-      mount({ stageHost, extraHost, unlock }) {
-        stageHost.innerHTML = `<div class='w2-imp'></div><div class='stat-strip w3-stats'></div><div class='feedback-box ok w3-detail'></div>`;
-        extraHost.innerHTML = `<div class='toggle-group w3-toggle'><button class='toggle-btn active' data-k='mean'>${t("Mean", "均值")}</button><button class='toggle-btn' data-k='det'>${t("Deterministic", "确定性回归")}</button></div><div class='formula-box' style='margin-top:8px;'>${t("In general, mean substitution <strong>tends to</strong> pull slopes and correlations down, and deterministic imputation <strong>tends to</strong> push them up. A tighter correlation does not mean a larger slope: here the correlation rises to 0.674 while the slope stays 0.50.", "一般来说，均值替代<strong>倾向于</strong>把斜率和相关系数拉低，确定性插补<strong>倾向于</strong>把它们推高。相关系数更紧密并不表示斜率更大：这里相关系数升到 0.674，而斜率仍是 0.50。")}</div>`;
-        const SVG = {"obs":"<svg class='svg-stage' viewBox='0 0 300 170' style='max-width:320px;display:block;margin:0 auto;'><line x1='34' y1='140' x2='286' y2='140' stroke='#BDB9AE'/><line x1='34' y1='14' x2='34' y2='140' stroke='#BDB9AE'/><text x='34' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>0</text><text x='108.11764705882354' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>1</text><text x='182.23529411764707' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>2</text><text x='256.3529411764706' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>3</text><text x='28' y='143' text-anchor='end' font-size='10' fill='#5F6660'>0</text><text x='28' y='94.53846153846155' text-anchor='end' font-size='10' fill='#5F6660'>1</text><text x='28' y='46.07692307692308' text-anchor='end' font-size='10' fill='#5F6660'>2</text><text x='160' y='168' text-anchor='middle' font-size='10' fill='#5F6660'>x</text><text x='10' y='77' text-anchor='middle' font-size='10' fill='#5F6660'>y</text><line x1='34' y1='115.76923076923077' x2='278.5882352941177' y2='35.80769230769232' stroke='#3B5BDB' stroke-width='2'/><circle cx='34' cy='140' r='5' fill='#1F2421' stroke='#fff'/><circle cx='108.11764705882354' cy='43.07692307692308' r='5' fill='#1F2421' stroke='#fff'/><circle cx='182.23529411764707' cy='91.53846153846155' r='5' fill='#1F2421' stroke='#fff'/><circle cx='256.3529411764706' cy='43.07692307692308' r='6.5' fill='none' stroke='#E03131' stroke-width='1.5' stroke-dasharray='3 2'/><text x='246.3529411764706' y='34.07692307692308' text-anchor='end' font-size='10' fill='#E03131' font-weight='700'>NA</text></svg>","mean":"<svg class='svg-stage' viewBox='0 0 300 170' style='max-width:320px;display:block;margin:0 auto;'><line x1='34' y1='140' x2='286' y2='140' stroke='#BDB9AE'/><line x1='34' y1='14' x2='34' y2='140' stroke='#BDB9AE'/><text x='34' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>0</text><text x='108.11764705882354' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>1</text><text x='182.23529411764707' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>2</text><text x='256.3529411764706' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>3</text><text x='28' y='143' text-anchor='end' font-size='10' fill='#5F6660'>0</text><text x='28' y='94.53846153846155' text-anchor='end' font-size='10' fill='#5F6660'>1</text><text x='28' y='46.07692307692308' text-anchor='end' font-size='10' fill='#5F6660'>2</text><text x='160' y='168' text-anchor='middle' font-size='10' fill='#5F6660'>x</text><text x='10' y='77' text-anchor='middle' font-size='10' fill='#5F6660'>y</text><line x1='34' y1='115.76923076923077' x2='278.5882352941177' y2='35.80769230769232' stroke='#3B5BDB' stroke-width='2'/><line x1='34' y1='91.53846153846155' x2='278.5882352941177' y2='91.53846153846155' stroke='#E8590C' stroke-width='1.5' stroke-dasharray='5 4'/><circle cx='34' cy='140' r='5' fill='#1F2421' stroke='#fff'/><circle cx='108.11764705882354' cy='43.07692307692308' r='5' fill='#1F2421' stroke='#fff'/><circle cx='182.23529411764707' cy='91.53846153846155' r='5' fill='#1F2421' stroke='#fff'/><circle cx='256.3529411764706' cy='91.53846153846155' r='6.5' fill='#E03131' stroke='#fff' stroke-width='1.5'/><text x='265.3529411764706' y='85.53846153846155' font-size='10' fill='#E03131' font-weight='700'>1</text></svg>","det":"<svg class='svg-stage' viewBox='0 0 300 170' style='max-width:320px;display:block;margin:0 auto;'><line x1='34' y1='140' x2='286' y2='140' stroke='#BDB9AE'/><line x1='34' y1='14' x2='34' y2='140' stroke='#BDB9AE'/><text x='34' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>0</text><text x='108.11764705882354' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>1</text><text x='182.23529411764707' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>2</text><text x='256.3529411764706' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>3</text><text x='28' y='143' text-anchor='end' font-size='10' fill='#5F6660'>0</text><text x='28' y='94.53846153846155' text-anchor='end' font-size='10' fill='#5F6660'>1</text><text x='28' y='46.07692307692308' text-anchor='end' font-size='10' fill='#5F6660'>2</text><text x='160' y='168' text-anchor='middle' font-size='10' fill='#5F6660'>x</text><text x='10' y='77' text-anchor='middle' font-size='10' fill='#5F6660'>y</text><line x1='34' y1='115.76923076923077' x2='278.5882352941177' y2='35.80769230769232' stroke='#3B5BDB' stroke-width='2'/><circle cx='34' cy='140' r='5' fill='#1F2421' stroke='#fff'/><circle cx='108.11764705882354' cy='43.07692307692308' r='5' fill='#1F2421' stroke='#fff'/><circle cx='182.23529411764707' cy='91.53846153846155' r='5' fill='#1F2421' stroke='#fff'/><circle cx='256.3529411764706' cy='43.07692307692308' r='6.5' fill='#E03131' stroke='#fff' stroke-width='1.5'/><text x='265.3529411764706' y='37.07692307692308' font-size='10' fill='#E03131' font-weight='700'>2</text></svg>","sto":"<svg class='svg-stage' viewBox='0 0 300 170' style='max-width:320px;display:block;margin:0 auto;'><line x1='34' y1='140' x2='286' y2='140' stroke='#BDB9AE'/><line x1='34' y1='14' x2='34' y2='140' stroke='#BDB9AE'/><text x='34' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>0</text><text x='108.11764705882354' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>1</text><text x='182.23529411764707' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>2</text><text x='256.3529411764706' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>3</text><text x='28' y='143' text-anchor='end' font-size='10' fill='#5F6660'>0</text><text x='28' y='94.53846153846155' text-anchor='end' font-size='10' fill='#5F6660'>1</text><text x='28' y='46.07692307692308' text-anchor='end' font-size='10' fill='#5F6660'>2</text><text x='160' y='168' text-anchor='middle' font-size='10' fill='#5F6660'>x</text><text x='10' y='77' text-anchor='middle' font-size='10' fill='#5F6660'>y</text><line x1='34' y1='115.76923076923077' x2='278.5882352941177' y2='35.80769230769232' stroke='#3B5BDB' stroke-width='2'/><circle cx='34' cy='140' r='5' fill='#1F2421' stroke='#fff'/><circle cx='108.11764705882354' cy='43.07692307692308' r='5' fill='#1F2421' stroke='#fff'/><circle cx='182.23529411764707' cy='91.53846153846155' r='5' fill='#1F2421' stroke='#fff'/><circle cx='256.3529411764706' cy='67.3076923076923' r='6.5' fill='#E03131' stroke='#fff' stroke-width='1.5'/><text x='265.3529411764706' y='61.30769230769231' font-size='10' fill='#E03131' font-weight='700'>1.5</text></svg>"};
-        const INFO = { mean: t("<strong>(Unconditional) mean substitution:</strong> replace Ymis with Ȳobs = 1. The point lies on the horizontal line y = 1 and ignores x. This <strong>negatively biases</strong> slopes and correlations: it <strong>attenuates</strong> (weakens) linear association.", "<strong>（无条件）均值替代：</strong>用 Ȳobs = 1 替换 Ymis。这个点落在水平线 y = 1 上，不考虑 x。这会使斜率和相关系数<strong>产生负向偏差</strong>：<strong>削弱</strong> (attenuates)线性关联。"), det: t("<strong>Deterministic regression imputation</strong> (conditional mean substitution): replace Ymis with Ŷmis = 2 from the regression line. The point lies exactly on the line. This <strong>positively biases</strong> slopes and correlations: it <strong>inflates</strong> linear association.", "<strong>确定性回归插补</strong>（条件均值替代）：用回归直线得到的 Ŷmis = 2 替换 Ymis。这个点正好落在直线上。这会使斜率和相关系数<strong>产生正向偏差</strong>：<strong>夸大</strong> (inflates)线性关联。") };
-        const STAT = {"mean":["1","0.20","0.316","warn"],"det":["2","0.50","0.674","warn"]};
-        const host = stageHost.querySelector('.w2-imp');
-        const strip = stageHost.querySelector('.w3-stats');
-        const det = stageHost.querySelector('.w3-detail');
-        const bs = [...extraHost.querySelectorAll('.toggle-btn')];
-        const pill = (k, v, cls) => `<div class=stat-pill ${cls}><span class=k>${k}</span><span class=v>${v}</span></div>`;
-        const show = (k) => { host.innerHTML = SVG[k]; det.innerHTML = INFO[k]; const st = STAT[k]; strip.innerHTML = pill(t("Filled value", "填入值"), st[0], '') + pill(t("Slope", "斜率"), st[1], st[3]) + pill(t("Correlation", "相关系数"), st[2], st[3]); bs.forEach((b) => b.classList.toggle('active', b.dataset.k === k)); };
-        bs.forEach((b) => b.onclick = () => show(b.dataset.k));
-        show("mean");
-      },
+  });
+
+  // ---------- 9. Other good methods ----------
+  steps.push({
+    badge: t("Step 10 · Other Good Methods", "第 10 步 · 其他好方法"),
+    badgeTone: "teal",
+    title: t("Two more methods are listed as good", "另外两种方法也被列为好方法"),
+    body: t("MI is not the only <strong>good</strong> method. The course lists two more next to it.", "MI 不是唯一的<strong>好</strong>方法。课程在它旁边还列出了另外两种。"),
+    mount({ stageHost, extraHost }) {
+      stageHost.innerHTML = t("<div class='w3-cards c1'><div class='w3-card good'><b>Bayesian modeling</b><span>A good method, listed together with MI.</span></div><div class='w3-card good'><b>Full information maximum likelihood (FIML)</b><span>A good method, listed together with MI.</span></div></div>", "<div class='w3-cards c1'><div class='w3-card good'><b>贝叶斯建模</b><span>好方法，与 MI 并列。</span></div><div class='w3-card good'><b>完全信息极大似然（FIML）</b><span>好方法，与 MI 并列。</span></div></div>");
+      extraHost.innerHTML = "<div class='recap-box' style='margin-top:8px;'>" + t("The slides give only their names. Like MI, they belong to the group that almost always works; their details come later in the course.", "课件只给出了它们的名称。和 MI 一样，它们属于几乎总是有效的一组；细节在课程后面讲。") + "</div>";
     },
-    {
-      badge: t("Step 4 · Stochastic Imputation", "第 4 步 · 随机回归插补"),
-      badgeTone: "teal",
-      title: t("Add random noise so the point is not glued to the line", "加上随机噪声，让点不粘在直线上"),
-      body:
-        t("<strong>Stochastic regression imputation</strong> fills Ymis with Ŷmis plus some random noise.", "<strong>随机回归插补</strong>用 Ŷmis 加上一些随机噪声来填 Ymis。"),
-      mount({ stageHost, extraHost, unlock }) {
-        stageHost.innerHTML = `<div class='w2-imp'></div><div class='stat-strip w3-stats'></div><div class='feedback-box ok w3-detail'></div>`;
-        extraHost.innerHTML = `<div class='toggle-group w3-toggle'><button class='toggle-btn active' data-k='det'>${t("Deterministic", "确定性回归")}</button><button class='toggle-btn' data-k='sto'>${t("Stochastic", "随机回归")}</button></div><div class='formula-box' style='margin-top:8px;'>${t("Stochastic regression imputation is the “okay” method; a later step explains why it is not yet “good”.", "随机回归插补是“尚可”的方法；后面一步会解释它为什么还不算“好”。")}</div>`;
-        const SVG = {"obs":"<svg class='svg-stage' viewBox='0 0 300 170' style='max-width:320px;display:block;margin:0 auto;'><line x1='34' y1='140' x2='286' y2='140' stroke='#BDB9AE'/><line x1='34' y1='14' x2='34' y2='140' stroke='#BDB9AE'/><text x='34' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>0</text><text x='108.11764705882354' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>1</text><text x='182.23529411764707' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>2</text><text x='256.3529411764706' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>3</text><text x='28' y='143' text-anchor='end' font-size='10' fill='#5F6660'>0</text><text x='28' y='94.53846153846155' text-anchor='end' font-size='10' fill='#5F6660'>1</text><text x='28' y='46.07692307692308' text-anchor='end' font-size='10' fill='#5F6660'>2</text><text x='160' y='168' text-anchor='middle' font-size='10' fill='#5F6660'>x</text><text x='10' y='77' text-anchor='middle' font-size='10' fill='#5F6660'>y</text><line x1='34' y1='115.76923076923077' x2='278.5882352941177' y2='35.80769230769232' stroke='#3B5BDB' stroke-width='2'/><circle cx='34' cy='140' r='5' fill='#1F2421' stroke='#fff'/><circle cx='108.11764705882354' cy='43.07692307692308' r='5' fill='#1F2421' stroke='#fff'/><circle cx='182.23529411764707' cy='91.53846153846155' r='5' fill='#1F2421' stroke='#fff'/><circle cx='256.3529411764706' cy='43.07692307692308' r='6.5' fill='none' stroke='#E03131' stroke-width='1.5' stroke-dasharray='3 2'/><text x='246.3529411764706' y='34.07692307692308' text-anchor='end' font-size='10' fill='#E03131' font-weight='700'>NA</text></svg>","mean":"<svg class='svg-stage' viewBox='0 0 300 170' style='max-width:320px;display:block;margin:0 auto;'><line x1='34' y1='140' x2='286' y2='140' stroke='#BDB9AE'/><line x1='34' y1='14' x2='34' y2='140' stroke='#BDB9AE'/><text x='34' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>0</text><text x='108.11764705882354' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>1</text><text x='182.23529411764707' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>2</text><text x='256.3529411764706' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>3</text><text x='28' y='143' text-anchor='end' font-size='10' fill='#5F6660'>0</text><text x='28' y='94.53846153846155' text-anchor='end' font-size='10' fill='#5F6660'>1</text><text x='28' y='46.07692307692308' text-anchor='end' font-size='10' fill='#5F6660'>2</text><text x='160' y='168' text-anchor='middle' font-size='10' fill='#5F6660'>x</text><text x='10' y='77' text-anchor='middle' font-size='10' fill='#5F6660'>y</text><line x1='34' y1='115.76923076923077' x2='278.5882352941177' y2='35.80769230769232' stroke='#3B5BDB' stroke-width='2'/><line x1='34' y1='91.53846153846155' x2='278.5882352941177' y2='91.53846153846155' stroke='#E8590C' stroke-width='1.5' stroke-dasharray='5 4'/><circle cx='34' cy='140' r='5' fill='#1F2421' stroke='#fff'/><circle cx='108.11764705882354' cy='43.07692307692308' r='5' fill='#1F2421' stroke='#fff'/><circle cx='182.23529411764707' cy='91.53846153846155' r='5' fill='#1F2421' stroke='#fff'/><circle cx='256.3529411764706' cy='91.53846153846155' r='6.5' fill='#E03131' stroke='#fff' stroke-width='1.5'/><text x='265.3529411764706' y='85.53846153846155' font-size='10' fill='#E03131' font-weight='700'>1</text></svg>","det":"<svg class='svg-stage' viewBox='0 0 300 170' style='max-width:320px;display:block;margin:0 auto;'><line x1='34' y1='140' x2='286' y2='140' stroke='#BDB9AE'/><line x1='34' y1='14' x2='34' y2='140' stroke='#BDB9AE'/><text x='34' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>0</text><text x='108.11764705882354' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>1</text><text x='182.23529411764707' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>2</text><text x='256.3529411764706' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>3</text><text x='28' y='143' text-anchor='end' font-size='10' fill='#5F6660'>0</text><text x='28' y='94.53846153846155' text-anchor='end' font-size='10' fill='#5F6660'>1</text><text x='28' y='46.07692307692308' text-anchor='end' font-size='10' fill='#5F6660'>2</text><text x='160' y='168' text-anchor='middle' font-size='10' fill='#5F6660'>x</text><text x='10' y='77' text-anchor='middle' font-size='10' fill='#5F6660'>y</text><line x1='34' y1='115.76923076923077' x2='278.5882352941177' y2='35.80769230769232' stroke='#3B5BDB' stroke-width='2'/><circle cx='34' cy='140' r='5' fill='#1F2421' stroke='#fff'/><circle cx='108.11764705882354' cy='43.07692307692308' r='5' fill='#1F2421' stroke='#fff'/><circle cx='182.23529411764707' cy='91.53846153846155' r='5' fill='#1F2421' stroke='#fff'/><circle cx='256.3529411764706' cy='43.07692307692308' r='6.5' fill='#E03131' stroke='#fff' stroke-width='1.5'/><text x='265.3529411764706' y='37.07692307692308' font-size='10' fill='#E03131' font-weight='700'>2</text></svg>","sto":"<svg class='svg-stage' viewBox='0 0 300 170' style='max-width:320px;display:block;margin:0 auto;'><line x1='34' y1='140' x2='286' y2='140' stroke='#BDB9AE'/><line x1='34' y1='14' x2='34' y2='140' stroke='#BDB9AE'/><text x='34' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>0</text><text x='108.11764705882354' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>1</text><text x='182.23529411764707' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>2</text><text x='256.3529411764706' y='154' text-anchor='middle' font-size='10' fill='#5F6660'>3</text><text x='28' y='143' text-anchor='end' font-size='10' fill='#5F6660'>0</text><text x='28' y='94.53846153846155' text-anchor='end' font-size='10' fill='#5F6660'>1</text><text x='28' y='46.07692307692308' text-anchor='end' font-size='10' fill='#5F6660'>2</text><text x='160' y='168' text-anchor='middle' font-size='10' fill='#5F6660'>x</text><text x='10' y='77' text-anchor='middle' font-size='10' fill='#5F6660'>y</text><line x1='34' y1='115.76923076923077' x2='278.5882352941177' y2='35.80769230769232' stroke='#3B5BDB' stroke-width='2'/><circle cx='34' cy='140' r='5' fill='#1F2421' stroke='#fff'/><circle cx='108.11764705882354' cy='43.07692307692308' r='5' fill='#1F2421' stroke='#fff'/><circle cx='182.23529411764707' cy='91.53846153846155' r='5' fill='#1F2421' stroke='#fff'/><circle cx='256.3529411764706' cy='67.3076923076923' r='6.5' fill='#E03131' stroke='#fff' stroke-width='1.5'/><text x='265.3529411764706' y='61.30769230769231' font-size='10' fill='#E03131' font-weight='700'>1.5</text></svg>"};
-        const INFO = { det: t("<strong>Deterministic:</strong> the filled point is exactly Ŷmis = 2, on the line.", "<strong>确定性：</strong>填入的点正好是 Ŷmis = 2，在直线上。"), sto: t("<strong>Stochastic:</strong> here the noise is the residual of row 1, −0.5, so the filled value is 2 + (−0.5) = <strong>1.5</strong>, off the line. A different residual would give a different value. This keeps the spread that deterministic imputation removes.", "<strong>随机：</strong>这里的噪声取第 1 行的残差 −0.5，所以填入值是 2 + (−0.5) = <strong>1.5</strong>，不在直线上。换一个残差，填入值就不同。这样保留了确定性插补去掉的离散程度。") };
-        const STAT = {"det":["2","0.50","0.674","warn"],"sto":["1.5","0.35","0.529",""]};
-        const host = stageHost.querySelector('.w2-imp');
-        const strip = stageHost.querySelector('.w3-stats');
-        const det = stageHost.querySelector('.w3-detail');
-        const bs = [...extraHost.querySelectorAll('.toggle-btn')];
-        const pill = (k, v, cls) => `<div class=stat-pill ${cls}><span class=k>${k}</span><span class=v>${v}</span></div>`;
-        const show = (k) => { host.innerHTML = SVG[k]; det.innerHTML = INFO[k]; const st = STAT[k]; strip.innerHTML = pill(t("Filled value", "填入值"), st[0], '') + pill(t("Slope", "斜率"), st[1], st[3]) + pill(t("Correlation", "相关系数"), st[2], st[3]); bs.forEach((b) => b.classList.toggle('active', b.dataset.k === k)); };
-        bs.forEach((b) => b.onclick = () => show(b.dataset.k));
-        show("det");
-      },
-    },
-    {
-      badge: t("Step 5 · Deletion Methods", "第 5 步 · 删除法"),
-      badgeTone: "coral",
-      title: t("Listwise and pairwise deletion: which rows are used?", "整行删除与成对删除：用哪些行？"),
-      body:
-        t("Eight people, four variables. Switch the method. Faded rows or cells are not used. For pairwise deletion, the analysis uses X and Y.", "八个人、四个变量。切换方法。变淡的行或格子不会被使用。成对删除时，分析使用 X 和 Y。"),
-      mount({ stageHost, extraHost, unlock }) {
-        stageHost.innerHTML = `${t("<div class='w3-grid' style='grid-template-columns:22px repeat(4, minmax(0, 1fr))'><div class='h'></div><div class='h'>X</div><div class='h'>Y</div><div class='h'>Z</div><div class='h'>W</div><div class='rl'>1</div><div class='c' data-r='0' data-c='0'>1</div><div class='c' data-r='0' data-c='1'>5</div><div class='c' data-r='0' data-c='2'>2</div><div class='c' data-r='0' data-c='3'>7</div><div class='rl'>2</div><div class='c na' data-r='1' data-c='0'>NA</div><div class='c' data-r='1' data-c='1'>3</div><div class='c' data-r='1' data-c='2'>4</div><div class='c' data-r='1' data-c='3'>6</div><div class='rl'>3</div><div class='c' data-r='2' data-c='0'>2</div><div class='c' data-r='2' data-c='1'>6</div><div class='c na' data-r='2' data-c='2'>NA</div><div class='c' data-r='2' data-c='3'>5</div><div class='rl'>4</div><div class='c' data-r='3' data-c='0'>3</div><div class='c na' data-r='3' data-c='1'>NA</div><div class='c' data-r='3' data-c='2'>5</div><div class='c' data-r='3' data-c='3'>8</div><div class='rl'>5</div><div class='c' data-r='4' data-c='0'>4</div><div class='c' data-r='4' data-c='1'>7</div><div class='c' data-r='4' data-c='2'>6</div><div class='c na' data-r='4' data-c='3'>NA</div><div class='rl'>6</div><div class='c na' data-r='5' data-c='0'>NA</div><div class='c' data-r='5' data-c='1'>2</div><div class='c' data-r='5' data-c='2'>3</div><div class='c' data-r='5' data-c='3'>4</div><div class='rl'>7</div><div class='c' data-r='6' data-c='0'>5</div><div class='c' data-r='6' data-c='1'>8</div><div class='c' data-r='6' data-c='2'>7</div><div class='c' data-r='6' data-c='3'>9</div><div class='rl'>8</div><div class='c' data-r='7' data-c='0'>6</div><div class='c' data-r='7' data-c='1'>4</div><div class='c na' data-r='7' data-c='2'>NA</div><div class='c' data-r='7' data-c='3'>3</div></div>", "<div class='w3-grid' style='grid-template-columns:22px repeat(4, minmax(0, 1fr))'><div class='h'></div><div class='h'>X</div><div class='h'>Y</div><div class='h'>Z</div><div class='h'>W</div><div class='rl'>1</div><div class='c' data-r='0' data-c='0'>1</div><div class='c' data-r='0' data-c='1'>5</div><div class='c' data-r='0' data-c='2'>2</div><div class='c' data-r='0' data-c='3'>7</div><div class='rl'>2</div><div class='c na' data-r='1' data-c='0'>NA</div><div class='c' data-r='1' data-c='1'>3</div><div class='c' data-r='1' data-c='2'>4</div><div class='c' data-r='1' data-c='3'>6</div><div class='rl'>3</div><div class='c' data-r='2' data-c='0'>2</div><div class='c' data-r='2' data-c='1'>6</div><div class='c na' data-r='2' data-c='2'>NA</div><div class='c' data-r='2' data-c='3'>5</div><div class='rl'>4</div><div class='c' data-r='3' data-c='0'>3</div><div class='c na' data-r='3' data-c='1'>NA</div><div class='c' data-r='3' data-c='2'>5</div><div class='c' data-r='3' data-c='3'>8</div><div class='rl'>5</div><div class='c' data-r='4' data-c='0'>4</div><div class='c' data-r='4' data-c='1'>7</div><div class='c' data-r='4' data-c='2'>6</div><div class='c na' data-r='4' data-c='3'>NA</div><div class='rl'>6</div><div class='c na' data-r='5' data-c='0'>NA</div><div class='c' data-r='5' data-c='1'>2</div><div class='c' data-r='5' data-c='2'>3</div><div class='c' data-r='5' data-c='3'>4</div><div class='rl'>7</div><div class='c' data-r='6' data-c='0'>5</div><div class='c' data-r='6' data-c='1'>8</div><div class='c' data-r='6' data-c='2'>7</div><div class='c' data-r='6' data-c='3'>9</div><div class='rl'>8</div><div class='c' data-r='7' data-c='0'>6</div><div class='c' data-r='7' data-c='1'>4</div><div class='c na' data-r='7' data-c='2'>NA</div><div class='c' data-r='7' data-c='3'>3</div></div>")}<div class='w3-cap'></div>`;
-        extraHost.innerHTML = `<div class='toggle-group w3-toggle'><button class='toggle-btn active' data-k='lw'>${t("Listwise deletion", "整行删除")}</button><button class='toggle-btn' data-k='pw'>${t("Pairwise deletion", "成对删除")}</button></div>${t("<div class='w3-cards c2'><div class='w3-card bad'><b>Listwise (complete case)</b><span>Use only complete observations.</span></div><div class='w3-card bad'><b>Pairwise (available case)</b><span>Use only complete pairs of observations.</span></div></div>", "<div class='w3-cards c2'><div class='w3-card bad'><b>整行删除（完整个案）</b><span>只使用完整的观测。</span></div><div class='w3-card bad'><b>成对删除（可用个案）</b><span>只使用成对完整的观测。</span></div></div>")}`;
-        const cells = [...stageHost.querySelectorAll('.w3-grid .c')];
-        const rls = [...stageHost.querySelectorAll('.w3-grid .rl')];
-        const cap = stageHost.querySelector('.w3-cap');
-        const G = [["1","5","2","7"],[".","3","4","6"],["2","6",".","5"],["3",".","5","8"],["4","7","6","."],[".","2","3","4"],["5","8","7","9"],["6","4",".","3"]];
-        const show = (k) => {
-          cells.forEach((c) => c.classList.remove('dim', 'hit')); rls.forEach((r) => r.style.opacity = '');
-          let used = 0;
-          G.forEach((row, r) => {
-            const ok = k === 'lw' ? !row.includes('.') : row[0] !== '.' && row[1] !== '.';
-            if (ok) used++;
-            cells.filter((c) => +c.dataset.r === r).forEach((c) => {
-              if (k === 'lw') { if (!ok) c.classList.add('dim'); else c.classList.add('hit'); }
-              else { const pair = +c.dataset.c < 2; if (!pair || !ok) c.classList.add('dim'); else c.classList.add('hit'); }
-            });
-            if (!ok && rls[r]) rls[r].style.opacity = '0.35';
-          });
-          cap.innerHTML = k === 'lw'
-            ? used + ' / 8 ' + t("rows are complete and used. It is <strong>very wasteful</strong> and loses statistical power; estimates are biased unless MCAR holds.", "行是完整的，会被使用。它<strong>非常浪费</strong>，会损失统计功效；除非 MCAR 成立，否则估计有偏。")
-            : used + ' / 8 ' + t("rows have both X and Y and are used for this pair. Other pairs can use different rows, so parameter estimates can have <strong>different sample sizes</strong>, which can cause computational issues. Biased unless MCAR holds.", "行的 X 和 Y 都有，会用于这一对。其他变量对可能使用不同的行，所以各参数估计的<strong>样本量可能不同</strong>，可能引起计算问题。除非 MCAR 成立，否则有偏。");
-        };
-        const bs = [...extraHost.querySelectorAll('.toggle-btn')];
-        bs.forEach((b) => b.onclick = () => { bs.forEach((x) => x.classList.remove('active')); b.classList.add('active'); show(b.dataset.k); });
-        show('lw');
-      },
-    },
-    {
-      badge: t("Step 6 · Is Listwise Always Bad?", "第 6 步 · 整行删除总是不好吗？"),
-      badgeTone: "coral",
-      title: t("Listwise deletion is not always biased, but still not a good fix", "整行删除并不总是有偏，但仍然不是好办法"),
-      body:
-        t("Two claims about listwise deletion are false.", "关于整行删除的两种说法都不对。"),
-      mount({ stageHost, extraHost, unlock }) {
-        stageHost.innerHTML = `${t("<div class='w3-cards c1'><div class='w3-card bad'><b>“Listwise deletion will always bias the parameter estimates.”</b><span>False. It is unbiased when MCAR holds. It can still waste data and reduce power.</span></div><div class='w3-card bad'><b>“Listwise deletion is always a good way to deal with MAR data.”</b><span>False. Under MAR the complete cases can differ systematically from the incomplete ones.</span></div><div class='w3-card warn'><b>Under MCAR, is it as good as MI?</b><span>Its estimates can be unbiased, but it throws away incomplete cases and usually loses precision. Unbiased is not the same as equally precise.</span></div></div>", "<div class='w3-cards c1'><div class='w3-card bad'><b>“整行删除总会使参数估计有偏。”</b><span>错。MCAR 成立时它是无偏的。但它仍可能浪费数据、降低功效。</span></div><div class='w3-card bad'><b>“整行删除总是处理 MAR 数据的好方法。”</b><span>错。在 MAR 下，完整个案可能与不完整个案有系统性差异。</span></div><div class='w3-card warn'><b>在 MCAR 下，它和 MI 一样好吗？</b><span>它的估计可以无偏，但它丢掉了不完整个案，通常会损失精度。无偏不等于同样精确。</span></div></div>")}`;
-      },
-    },
-    {
-      badge: t("Step 7 · Averaging & LOCF", "第 7 步 · 题项平均与 LOCF"),
-      badgeTone: "coral",
-      title: t("Two more simple fixes, each with a hidden assumption", "另外两种简单做法，各有一个隐藏假设"),
-      body:
-        t("Both fill a gap without a model.", "两者都不用模型来填空格。"),
-      mount({ stageHost, extraHost, unlock }) {
-        stageHost.innerHTML = `<div class='w3-cap' style='margin-top:0'><strong>${t("Averaging available items (person-mean imputation)", "对可用题项求平均（个人均值插补）")}</strong></div>${t("<div class='w3-grid' style='grid-template-columns:repeat(4, minmax(0, 1fr))'><div class='h'>Item 1</div><div class='h'>Item 2</div><div class='h'>Item 3</div><div class='h'>Score</div><div class='c' data-r='0' data-c='0'>4</div><div class='c na' data-r='0' data-c='1'>NA</div><div class='c' data-r='0' data-c='2'>2</div><div class='c hit' data-r='0' data-c='3'>3</div></div>", "<div class='w3-grid' style='grid-template-columns:repeat(4, minmax(0, 1fr))'><div class='h'>题项 1</div><div class='h'>题项 2</div><div class='h'>题项 3</div><div class='h'>得分</div><div class='c' data-r='0' data-c='0'>4</div><div class='c na' data-r='0' data-c='1'>NA</div><div class='c' data-r='0' data-c='2'>2</div><div class='c hit' data-r='0' data-c='3'>3</div></div>")}<div class='w3-cap'>(4 + 2) / 2 = <strong>3</strong></div><div class='w3-cap'><strong>${t("Last observation carried forward (LOCF)", "末次观测值前移 (LOCF)")}</strong></div>${t("<div class='w3-grid' style='grid-template-columns:repeat(4, minmax(0, 1fr))'><div class='h'>Time 1</div><div class='h'>Time 2</div><div class='h'>Time 3</div><div class='h'>Time 4</div><div class='c' data-r='0' data-c='0'>3</div><div class='c' data-r='0' data-c='1'>5</div><div class='c hit' data-r='0' data-c='2'>5</div><div class='c hit' data-r='0' data-c='3'>5</div></div>", "<div class='w3-grid' style='grid-template-columns:repeat(4, minmax(0, 1fr))'><div class='h'>时间 1</div><div class='h'>时间 2</div><div class='h'>时间 3</div><div class='h'>时间 4</div><div class='c' data-r='0' data-c='0'>3</div><div class='c' data-r='0' data-c='1'>5</div><div class='c hit' data-r='0' data-c='2'>5</div><div class='c hit' data-r='0' data-c='3'>5</div></div>")}<div class='w3-cap'>${t("After time 2 the person drops out, so 5 is carried forward.", "时间 2 之后此人退出，于是把 5 往后移。")}</div>`;
-        extraHost.innerHTML = `${t("<div class='w3-cards c2'><div class='w3-card bad'><b>Averaging needs</b><span>The missing data must be MCAR, and each item must contribute equally to the aggregate score.</span></div><div class='w3-card bad'><b>LOCF assumes</b><span>Dropouts would maintain their last known value. It attenuates estimates of growth or development.</span></div></div>", "<div class='w3-cards c2'><div class='w3-card bad'><b>题项平均的要求</b><span>缺失数据必须是 MCAR，且每个题项对合成得分的贡献必须相同。</span></div><div class='w3-card bad'><b>LOCF 的假设</b><span>退出者会保持最后已知的值。它会削弱对成长或发展的估计。</span></div></div>")}`;
-      },
-    },
-    {
-      badge: t("Step 8 · Okay vs Good", "第 8 步 · 尚可 vs 好"),
-      badgeTone: "teal",
-      title: t("Why one stochastic imputation is okay, and MI is good", "为什么一次随机插补只是尚可，而 MI 是好的"),
-      body:
-        t("For each method ask two things separately: is the estimate biased, and is the standard error (SE) right? Unbiased means right <em>on average</em> across repeated samples.", "对每种方法分开问两件事：估计是否有偏？标准误 (SE) 是否正确？无偏指在重复抽样中<em>平均来说</em>正确。"),
-      mount({ stageHost, extraHost, unlock }) {
-        stageHost.innerHTML = `<div class='w3-mi'></div><div class='feedback-box ok w3-detail'></div>`;
-        extraHost.innerHTML = `<div class='toggle-group w3-toggle'><button class='toggle-btn active' data-k='one'>${t("One stochastic imputation", "一次随机插补")}</button><button class='toggle-btn' data-k='mi'>${t("Multiple imputation", "多重插补")}</button></div>${t("<div class='w3-cards c2'><div class='w3-card warn'><b>Okay: stochastic</b><span>Unbiased if MAR or MCAR holds; efficient, but SEs too small.</span></div><div class='w3-card good'><b>Good: MI</b><span>Unbiased if MAR or MCAR holds, and accurate SEs; computationally expensive.</span></div></div>", "<div class='w3-cards c2'><div class='w3-card warn'><b>尚可：随机插补</b><span>MAR 或 MCAR 成立时无偏；计算高效，但 SE 偏小。</span></div><div class='w3-card good'><b>好：多重插补</b><span>MAR 或 MCAR 成立时无偏，且 SE 准确；计算成本高。</span></div></div>")}`;
-        const box = stageHost.querySelector('.w3-mi');
-        const det = stageHost.querySelector('.w3-detail');
-        const vals = [[1.5, 2.3, 1.8], [2.1, 1.6, 2.4], [1.2, 1.9, 2.0]];
-        const show = (k) => {
-          const rows = k === 'one' ? 1 : 3;
-          let h = '';
-          for (let m = 0; m < rows; m++) {
-            h += '<div style=display:flex;gap:6px;align-items:center;margin:5px 0><span style=width:92px;font-size:11.5px>' + t("Dataset", "数据集") + ' ' + (m + 1) + '</span>' + vals[m].map((v) => '<span class=w3-chip style=background:#FFF4E6;border-color:#FFD8A8>' + v.toFixed(1) + '</span>').join('') + '<span class=w3-arrow>→</span><span style=font-size:11.5px>' + t("analyse", "分析") + '</span></div>';
-          }
-          if (k === 'mi') h += '<div class=w3-cap>↓ ' + t("pool the 3 results", "合并 3 次结果") + '</div>';
-          box.innerHTML = h;
-          det.innerHTML = k === 'one'
-            ? t("<strong>One stochastic imputation:</strong> after filling each gap once, the analysis treats the filled values as real observations. It ignores that each gap could have been filled with other plausible values, so the <strong>SE is too small</strong> and inferences can be wrong.", "<strong>一次随机插补：</strong>每个空格填一次之后，分析把填入的值当作真实观测。它忽略了每个空格本可以填成其他合理的值，所以 <strong>SE 太小</strong>，推断可能出错。")
-            : t("<strong>MI:</strong> replace missing values with M plausible estimates. It is essentially stochastic regression imputation repeated: create <strong>M</strong> completed datasets, analyse each, and pool the results. The differences between the M results add the uncertainty back, so the SE is accurate.", "<strong>MI：</strong>用 M 个合理的估计替换缺失值。它本质上是重复随机回归插补：生成 <strong>M</strong> 个完整数据集，分别分析，再合并结果。M 次结果之间的差异把不确定性加回来，所以 SE 是准确的。");
-        };
-        const bs = [...extraHost.querySelectorAll('.toggle-btn')];
-        bs.forEach((b) => b.onclick = () => { bs.forEach((x) => x.classList.remove('active')); b.classList.add('active'); show(b.dataset.k); });
-        show('one');
-      },
-    },
-    {
-      badge: t("Step 9 · Bad, Okay, Good", "第 9 步 · 不好、尚可、好"),
-      badgeTone: "teal",
-      title: t("The treatments grouped: bad, okay, and good", "处理方法分组：不好、尚可、好"),
-      body:
-        t("The okay method works in some situations; the good methods almost always work when their assumptions hold. Tap a group.", "尚可的方法在某些情况下有效；好的方法在其假设成立时几乎总是有效。点一个组。"),
-      mount({ stageHost, extraHost, unlock }) {
-        stageHost.innerHTML = `<div class='w3-cards c3'><div class='w3-card bad btn' data-k='bad'><b>${t("Bad", "不好")}</b></div><div class='w3-card warn btn' data-k='okay'><b>${t("Okay", "尚可")}</b></div><div class='w3-card good btn' data-k='good'><b>${t("Good", "好")}</b></div></div><div class='feedback-box ok w3-detail'></div>`;
-        extraHost.innerHTML = `<div class='recap-box' style='margin-top:8px;'>${t("Common, simple methods tend to lead to problems. Regression-based imputation is explained in detail in the prediction lecture (Chapter 4).", "常见的简单方法往往会导致问题。基于回归的插补方法会在预测讲座（第 4 章）中详细讲解。")}</div>`;
-        const D = {
-          bad: t("<strong>Bad:</strong> listwise deletion, pairwise deletion, mean substitution, deterministic regression imputation, averaging available items, LOCF.", "<strong>不好：</strong>整行删除、成对删除、均值替代、确定性回归插补、可用题项平均、LOCF。"),
-          okay: t("<strong>Okay:</strong> stochastic regression imputation. Unbiased under MAR/MCAR, but the SE is too small.", "<strong>尚可：</strong>随机回归插补。在 MAR/MCAR 下无偏，但 SE 偏小。"),
-          good: t("<strong>Good:</strong> multiple imputation (MI), Bayesian modeling, and full information maximum likelihood (FIML). Bayesian modeling and FIML are model-based treatments listed with MI; they also depend on the mechanism and the model, and handle the uncertainty from missing data. Their details are beyond this week.", "<strong>好：</strong>多重插补 (MI)、贝叶斯建模、完全信息极大似然 (FIML)。贝叶斯建模和 FIML 是与 MI 并列的基于模型的方法；它们同样依赖于机制和模型，并处理缺失数据带来的不确定性。细节超出本周范围。"),
-        };
-        const cs = [...stageHost.querySelectorAll('.w3-card')];
-        const det = stageHost.querySelector('.w3-detail');
-        cs.forEach((c) => c.onclick = () => { cs.forEach((x) => x.classList.remove('sel')); c.classList.add('sel'); det.innerHTML = D[c.dataset.k]; });
-        cs[0].classList.add('sel'); det.innerHTML = D.bad;
-      },
-    },
-    {
-      badge: t("Step 10 · Type I Error", "第 10 步 · 认识假阳性"),
-      badgeTone: "coral",
-      title: t("What is Type I Error — and why does mean imputation inflate it?", "什么是 Type I Error（假阳性）？为什么均值填补会让它飙升？"),
-      body:
-        t("Why is shrinking variance so dangerous for hypothesis testing? Meet <span class='term-pill coral'>Type I Error (False Positive)</span>: <strong>claiming a relationship is significant (p &lt; 0.05) when the true effect is actually zero (H₀ is true)</strong>!<br/>Mean imputation treats filled-in guesses as real data, artificially shrinking variance → <strong>SE too small → t too large → p too small → Type I error surges!</strong>", "既然均值填补会压扁方差，它在假设检验里到底会闯什么祸？<span class='term-pill coral'>Type I Error（假阳性 / 第一类错误）</span> = <strong>本来总体里根本没关系（H₀ 为真），你却误判成「显著」（p &lt; 0.05）</strong>！<br/>Mean Imputation 把填出来的假数字当成真实观测，人为压扁方差 → <strong>低估标准误 SE → t 值虚高 → p 值虚小 → 假阳性暴涨！</strong>"),
-      formula: t("Mean Imp → Variance↓ → SE too small → t inflated → Type I error surges!", "Mean Imp → 方差↓ → SE 被低估 → t 虚高 → 假阳性 (Type I error) 飙升！"),
-      mount({ stageHost }) {
-        stageHost.innerHTML = `
-          <div class="stat-strip cols-2">
-            ${t(`<div class="stat-pill warn"><span class="k">Type I Error</span><span class="v">False significance</span></div>`, `<div class="stat-pill warn"><span class="k">Type I Error (假阳性)</span><span class="v">没关系却判显著</span></div>`)}
-            ${t(`<div class="stat-pill highlight"><span class="k">Root Cause</span><span class="v">SE underestimated</span></div>`, `<div class="stat-pill highlight"><span class="k">罪魁祸首</span><span class="v">SE 被人为低估</span></div>`)}
-          </div>
-        `;
-      },
-    },
-    {
-      badge: t("Step 11 · Quick Check", "第 11 步 · 过关小测"),
-      badgeTone: "amber",
-      title: t("Why does Mean Imputation inflate Type I error?", "为什么 Mean Imputation 会让假阳性（Type I error）飙升？"),
-      body: t("What happens if you fill every NA with the column mean and run ordinary regression?", "如果强行用列的平均值填补所有 NA，再直接跑普通回归，会发生什么？"),
-      requireUnlock: true,
-      mount({ stageHost, extraHost, unlock }) {
-        stageHost.innerHTML = `<div class="formula-box" style="margin:0;">${t("Treating imputed guesses as real observations → pretending there is zero uncertainty", "把填出来的假数字当成真观测 → 假装数据毫无不确定性")}</div>`;
-        extraHost.appendChild(
-          createQuizBlock({
-            options: [
-              t("A. Sample size grows, so SE becomes more accurate with no downside.", "A. 样本量变大，所以标准误变准确，完全没副作用。"),
-              t("B. It shrinks variance and <strong>severely underestimates SE</strong>, inflating t, shrinking p, and causing false positives (Type I errors).", "B. 人为压扁变量方差并<strong>严重低估标准误 SE</strong>，导致 t 值虚高、p 值虚小，产生大量假显著（Type I error）。"),
-              t("C. It automatically turns MNAR into MCAR.", "C. 会自动把 MNAR 转成 MCAR。"),
-            ],
-            correctIndex: 1,
-            okText: t("<strong>Nailed it!</strong> That is exactly why Chapter 4 introduces Multiple Imputation (MI).", "<strong>完全掌握！</strong> 这正是 第 4 章 要学多重插补（Multiple Imputation）的核心原因！"),
-            badText: t("Check Step 10: mean imputation shrinks variance → underestimates SE → Type I error surges!", "回顾第 10 步链条：均值填补压扁方差 → 低估 SE → 假阳性（Type I error）飙升！"),
-            onPass: unlock,
-          })
-        );
-      },
-    },
+  });
+
+  // ---------- 11. Comparison ----------
+  const METHODS = [
+    { k: "lw", g: "bad", n: t("Listwise deletion", "整行删除"),
+      est: [t("Unbiased", "无偏"), t("Biased", "有偏"), t("Biased", "有偏")],
+      se: t("Loses power: incomplete rows and their observed values are thrown away.", "损失功效：不完整的行连同其中已观测的值一起被丢掉。"),
+      why: t("Only under MCAR are the complete rows a random subset. It is biased unless MCAR holds.", "只有在 MCAR 下，完整的行才是随机子集。除非 MCAR 成立，否则有偏。") },
+    { k: "pw", g: "bad", n: t("Pairwise deletion", "成对删除"),
+      est: [t("Unbiased", "无偏"), t("Biased", "有偏"), t("Biased", "有偏")],
+      se: t("Different pairs can use different sample sizes, which can cause computational problems.", "不同的变量对可能使用不同的样本量，可能引起计算问题。"),
+      why: t("Like listwise deletion, it is biased unless MCAR holds.", "和整行删除一样，除非 MCAR 成立，否则有偏。") },
+    { k: "mean", g: "bad", n: t("Mean substitution", "均值替代"),
+      est: [t("Biased", "有偏"), t("Biased", "有偏"), t("Biased", "有偏")],
+      se: t("All filled values are equal, so the variance shrinks and SEs become too small.", "所有填入值都相同，所以方差缩小，SE 偏小。"),
+      why: t("The filled points ignore x and lie on a flat line (Step 4): slopes and correlations are pulled toward 0, whatever the mechanism.", "填入的点不考虑 x，落在水平线上（第 4 步）：无论哪种机制，斜率和相关系数都被拉向 0。") },
+    { k: "det", g: "bad", n: t("Deterministic regression imputation", "确定性回归插补"),
+      est: [t("Biased", "有偏"), t("Biased", "有偏"), t("Biased", "有偏")],
+      se: t("Filled points lie exactly on the line, so the spread is too small and SEs become too small.", "填入的点正好在直线上，所以散布偏小，SE 也偏小。"),
+      why: t("The filled points follow the line perfectly (Step 6), so the linear association is inflated.", "填入的点完美地落在直线上（第 6 步），所以线性关联被夸大。") },
+    { k: "avg", g: "bad", n: t("Averaging available items", "可用题项平均"),
+      est: [t("OK only if items weigh equally", "仅当各题项权重相同时可用"), t("Biased", "有偏"), t("Biased", "有偏")],
+      se: t("No correction for the missing items.", "不对缺失的题项做任何修正。"),
+      why: t("It needs MCAR, and each item must contribute equally to the aggregate score (Step 5).", "它要求 MCAR，且每个题项对合成得分的贡献必须相同（第 5 步）。") },
+    { k: "locf", g: "bad", n: t("LOCF", "LOCF"),
+      est: [t("Biased if people change", "若人们会变化则有偏"), t("Biased if people change", "若人们会变化则有偏"), t("Biased if people change", "若人们会变化则有偏")],
+      se: t("Copied values look like real observations.", "复制来的值看起来像真实观测。"),
+      why: t("It assumes dropouts keep their last value; if they would have changed, growth estimates are attenuated (Step 5).", "它假设退出者保持最后的值；如果他们本来会变化，成长的估计就会被削弱（第 5 步）。") },
+    { k: "sto", g: "okay", n: t("Stochastic regression imputation", "随机回归插补"),
+      est: [t("Unbiased", "无偏"), t("Unbiased", "无偏"), t("Not guaranteed", "不保证")],
+      se: t("<strong>Too small:</strong> one fill is treated as real data, so inferences can be wrong (Step 8). Plus: computationally efficient.", "<strong>偏小：</strong>一次填补被当成真实数据，所以推断可能出错（第 8 步）。优点：计算高效。"),
+      why: t("The noise restores the scatter, so estimates are unbiased if MAR or MCAR holds. But the SE ignores that other fills were possible.", "噪声恢复了散布，所以 MAR 或 MCAR 成立时估计无偏。但 SE 忽略了其他可能的填法。") },
+    { k: "mi", g: "good", n: t("Multiple imputation (MI)", "多重插补（MI）"),
+      est: [t("Unbiased", "无偏"), t("Unbiased", "无偏"), t("Not guaranteed", "不保证")],
+      se: t("<strong>Accurate:</strong> differences between the M datasets add the uncertainty back (Step 9). Cost: computationally expensive.", "<strong>准确：</strong>M 个数据集之间的差异把不确定性加回来（第 9 步）。代价：计算成本高。"),
+      why: t("Same unbiased estimates as stochastic imputation, and the pooling fixes its SE problem.", "与随机插补一样估计无偏，而合并步骤修正了它的 SE 问题。") },
+    { k: "bayes", g: "good", n: t("Bayesian modeling", "贝叶斯建模"),
+      est: [t("Unbiased", "无偏"), t("Unbiased", "无偏"), t("Not guaranteed", "不保证")],
+      se: t("Accounts for the uncertainty from missing data.", "考虑了缺失数据带来的不确定性。"),
+      why: t("Model-based, listed with MI as a good method; details are beyond this week.", "基于模型，与 MI 一起列为好方法；细节超出本周范围。") },
+    { k: "fiml", g: "good", n: t("FIML", "FIML"),
+      est: [t("Unbiased", "无偏"), t("Unbiased", "无偏"), t("Not guaranteed", "不保证")],
+      se: t("Accounts for the uncertainty from missing data.", "考虑了缺失数据带来的不确定性。"),
+      why: t("Model-based, listed with MI as a good method; details are beyond this week.", "基于模型，与 MI 一起列为好方法；细节超出本周范围。") },
   ];
-  return createStepPlayer({ container, steps, finishLabel: t("Finish 2.3 & go to Error Clinic", "完成 2.3，进入 第 2 章 错题诊所"), onComplete });
+  const GROUPS = {
+    bad: [t("Bad", "不好"), t("almost never work", "几乎从不起作用"), "bad"],
+    okay: [t("Okay", "尚可"), t("works in some situations", "在某些情况下有效"), "warn"],
+    good: [t("Good", "好"), t("almost always work", "几乎总是有效"), "good"],
+  };
+  steps.push({
+    badge: t("Step 11 · Comparing All Methods", "第 11 步 · 比较所有方法"),
+    badgeTone: "teal",
+    title: t("Why each method is bad, okay, or good", "为什么每种方法是不好、尚可或好"),
+    body: t("The course groups the methods by two questions: <strong>1. Is the estimate unbiased, and under which mechanism? 2. Is the SE right?</strong> A method is good only if both answers are yes. Tap a method to see its answers.", "课程按两个问题给方法分组：<strong>1. 估计是否无偏？在哪种机制下无偏？2. SE 是否正确？</strong>只有两个答案都是肯定的，方法才算好。点一种方法，看它的答案。"),
+    mount({ stageHost, extraHost }) {
+      let cur = "sto";
+      stageHost.innerHTML = "<div class='w23-groups'></div>";
+      extraHost.innerHTML = "<div class='w23-detail'></div><div class='recap-box' style='margin-top:8px;'>" + t("<strong>Bad:</strong> biased estimates, or valid only under strict conditions. <strong>Okay:</strong> unbiased if MAR or MCAR holds, but SE too small. <strong>Good:</strong> unbiased if MAR or MCAR holds, and SE right. Under MNAR no method here is guaranteed unbiased.", "<strong>不好：</strong>估计有偏，或只在严格条件下有效。<strong>尚可：</strong>MAR 或 MCAR 成立时无偏，但 SE 偏小。<strong>好：</strong>MAR 或 MCAR 成立时无偏，且 SE 正确。在 MNAR 下，这里没有哪种方法能保证无偏。") + "</div>";
+      const gh = stageHost.querySelector(".w23-groups");
+      const dh = extraHost.querySelector(".w23-detail");
+      const tone = (s) => /^(Unbiased|无偏|Accurate|准确)/.test(s) ? "good" : /^(Not guaranteed|不保证|OK only|仅当)/.test(s) ? "warn" : "bad";
+      const render = () => {
+        let h = "";
+        ["bad", "okay", "good"].forEach((g) => {
+          const G = GROUPS[g];
+          h += "<div class='w3-card " + G[2] + "' style='margin-top:6px;'><b>" + G[0] + "</b><span>" + G[1] + "</span><div class='w3-chips' style='justify-content:flex-start;'>";
+          METHODS.filter((m) => m.g === g).forEach((m) => { h += "<button class='w3-chip w23-m" + (m.k === cur ? " sel" : "") + "' data-k='" + m.k + "'>" + m.n + "</button>"; });
+          h += "</div></div>";
+        });
+        gh.innerHTML = h;
+        const m = METHODS.find((x) => x.k === cur);
+        const G = GROUPS[m.g];
+        let d = "<div class='w2-tblwrap'><table class='w2-tbl left'><tr><th colspan='2'>" + m.n + " · <span class='w3-chip " + G[2] + "'>" + G[0] + "</span></th></tr>";
+        ["MCAR", "MAR", "MNAR"].forEach((mech, i) => { d += "<tr><td>" + t("Estimate under ", "估计，在 ") + mech + t("", " 下") + "</td><td class='w23-" + tone(m.est[i]) + "'>" + m.est[i] + "</td></tr>"; });
+        d += "<tr><td>SE / " + t("uncertainty", "不确定性") + "</td><td>" + m.se + "</td></tr></table></div>";
+        d += "<div class='feedback-box ok' style='margin-top:6px;'><strong>" + t("Why ", "为什么是“") + G[0] + t(": ", "”：") + "</strong>" + m.why + "</div>";
+        dh.innerHTML = d;
+        gh.querySelectorAll(".w23-m").forEach((b) => b.onclick = () => { cur = b.dataset.k; render(); });
+      };
+      render();
+    },
+  });
+
+  // ---------- 12. Quick check ----------
+  steps.push({
+    badge: t("Step 12 · Quick Check", "第 12 步 · 快速检查"),
+    badgeTone: "coral",
+    title: t("Why is one stochastic imputation only okay?", "为什么一次随机插补只是尚可？"),
+    body: t("Stochastic regression imputation gives unbiased estimates if MAR or MCAR holds. Why is it still not a good method?", "如果 MAR 或 MCAR 成立，随机回归插补给出无偏的估计。为什么它仍然不是好方法？"),
+    requireUnlock: true,
+    mount({ stageHost, extraHost, unlock }) {
+      stageHost.innerHTML = "<div class='formula-box' style='margin:0;'>" + t("Unbiased estimate + SE too small = wrong inferences", "估计无偏 + SE 偏小 = 推断错误") + "</div>";
+      extraHost.appendChild(createQuizBlock({
+        options: [
+          t("A. Its estimates are biased under MAR.", "A. 在 MAR 下它的估计有偏。"),
+          t("B. It treats one filled value as real, so the SE is too small and inferences can be wrong.", "B. 它把一次填入的值当成真实数据，所以 SE 偏小，推断可能出错。"),
+          t("C. It is computationally expensive.", "C. 它的计算成本高。"),
+        ],
+        correctIndex: 1,
+        okText: t("<strong>Right.</strong> MI repeats the fill M times, and pooling adds that uncertainty back, so its SE is accurate.", "<strong>正确。</strong>MI 把填补重复 M 次，合并时把这种不确定性加回来，所以它的 SE 是准确的。"),
+        badText: t("Check Steps 8 and 11: the estimate can be unbiased while the SE is too small.", "回顾第 8 步和第 11 步：估计可以无偏，但 SE 偏小。"),
+        onPass: unlock,
+      }));
+    },
+  });
+
+  return createStepPlayer({ container, steps, finishLabel: t("Finish 2.3 & go to Error Clinic", "完成 2.3，进入错题诊所"), onComplete });
 }

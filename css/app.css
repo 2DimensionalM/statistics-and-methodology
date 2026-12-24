@@ -1173,3 +1173,18 @@ input[type="range"] {
   .ch2-stage .w3-wave span { font-size: 15px !important; }
   .ch2-stage .w3-wave strong { font-size: 16px !important; }
 }
+
+/* 2.3 treatments: comparison and plot legend */
+.w23-sw { display: inline-block; width: 22px; vertical-align: middle; margin-right: 3px; }
+.w23-m.sel { outline: 2.5px solid #3B5BDB; outline-offset: 1px; font-weight: 800; }
+.w2-tbl td.w23-good { color: #087F5B; font-weight: 700; }
+.w2-tbl td.w23-bad { color: #C92A2A; font-weight: 700; }
+.w2-tbl td.w23-warn { color: #B35C00; font-weight: 700; }
+:root[data-theme="dark"] .w2-tbl td.w23-good { color: #6EE7BE; }
+:root[data-theme="dark"] .w2-tbl td.w23-bad { color: #FFA3A3; }
+:root[data-theme="dark"] .w2-tbl td.w23-warn { color: #FFBE8A; }
+:root[data-theme="dark"] .w23-m.sel { outline-color: #A9BAFF; }
+@media (min-width: 900px) {
+  .ch2-stage svg.svg-stage[viewBox="0 0 300 190"] { max-width: 600px !important; }
+  .ch2-stage .w23-sw { width: 28px; }
+}
