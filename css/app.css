@@ -191,26 +191,11 @@ html, body {
 }
 
 .week-body { flex: 1; min-width: 0; }
-.week-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
 .week-title {
   font-weight: 700;
   font-size: 15px;
   color: var(--text);
 }
-.week-tag {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-.week-tag.ready { background: var(--teal-soft); color: var(--teal); }
-.week-tag.soon { background: var(--surface-soft); color: var(--text-subtle); }
 
 .week-sub {
   margin-top: 3px;
@@ -223,20 +208,6 @@ html, body {
   color: var(--text-subtle);
   padding-left: 8px;
   border-left: 2px solid var(--border);
-}
-
-.progress-bar-wrap {
-  margin-top: 10px;
-  height: 6px;
-  background: var(--surface-soft);
-  border-radius: 999px;
-  overflow: hidden;
-}
-.progress-bar-fill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--indigo), var(--teal));
-  border-radius: 999px;
-  transition: width 0.35s ease;
 }
 
 /* Week 1 Hub Stage List */
@@ -714,12 +685,6 @@ input[type="range"] {
   color: #087F5B;
 }
 
-.mini-note {
-  font-size: 12.5px;
-  color: var(--text-subtle);
-  text-align: center;
-}
-
 /* Language toggle in topbar */
 .topbar-title { flex: 1; min-width: 0; }
 .topbar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
@@ -866,3 +831,153 @@ input[type="range"] {
 
 /* keep math symbols lowercase in badges */
 .canvas-badge { text-transform: none; }
+
+/* ---------- Theme toggle (top-right, next to EN | 中文) ---------- */
+:root { color-scheme: light; --topbar-bg: rgba(250, 249, 246, 0.9); }
+.topbar { background: var(--topbar-bg); }
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 0;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.theme-toggle:active { transform: scale(0.94); }
+.theme-toggle .theme-icon { display: block; }
+.theme-toggle .theme-icon-sun { display: none; }
+:root[data-theme="dark"] .theme-toggle .theme-icon-moon { display: none; }
+:root[data-theme="dark"] .theme-toggle .theme-icon-sun { display: block; }
+@media (max-width: 380px) {
+  .topbar { padding-left: 12px; padding-right: 12px; gap: 6px; }
+  .topbar-right { gap: 5px; }
+}
+
+/* ---------- Dark mode: soft dark gray, off-white text, low glare ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1B1E1C;
+  --surface: #242826;
+  --surface-soft: #2C312E;
+  --border: #3A413C;
+  --text: #E2E6E1;
+  --text-muted: #AEB5AF;
+  --text-subtle: #8E958F;
+  --indigo: #91A7FF;
+  --indigo-soft: #262E4A;
+  --teal: #3DD6A5;
+  --teal-soft: #17352C;
+  --coral: #FFA15C;
+  --coral-soft: #3A2A1D;
+  --red: #FF7B7B;
+  --red-soft: #3B2325;
+  --amber: #F0B44A;
+  --amber-soft: #3A3119;
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.36);
+  --topbar-bg: rgba(27, 30, 28, 0.9);
+  --ink: #E2E6E1;
+  --ink-muted: #AEB5AF;
+  --primary: #91A7FF;
+}
+:root[data-theme="dark"] .week-card.playable { border-color: #3D4A7A; }
+:root[data-theme="dark"] .week-card.locked { background: #202321; }
+:root[data-theme="dark"] .week-card.playable .week-badge { background: #4C6EF5; color: #fff; }
+:root[data-theme="dark"] .stage-item.done { border-color: #2F6B52; background: #222B27; }
+:root[data-theme="dark"] .stage-item.done .stage-num { background: #1F9D74; }
+:root[data-theme="dark"] .btn-primary { background: #4C6EF5; color: #fff; }
+:root[data-theme="dark"] .btn-primary:hover:not(:disabled) { background: #4263EB; }
+:root[data-theme="dark"] .btn-teal { background: #1F9D74; color: #fff; }
+:root[data-theme="dark"] .lang-btn.active { background: #4C6EF5; color: #fff; }
+:root[data-theme="dark"] .toggle-btn.active { background: #3A413C; color: #A9BAFF; }
+:root[data-theme="dark"] .choice-btn.correct { color: #6EE7BE; }
+:root[data-theme="dark"] .choice-btn.wrong { color: #FFA3A3; }
+:root[data-theme="dark"] .feedback-box.ok { border-color: #2C6B55; color: #6EE7BE; }
+:root[data-theme="dark"] .feedback-box.bad { border-color: #7A3A3A; color: #FFA3A3; }
+:root[data-theme="dark"] .clinic-banner { border-color: #6B4A2A; color: #FFBE8A; }
+:root[data-theme="dark"] .clinic-banner.fixed { border-color: #2C6B55; color: #6EE7BE; }
+:root[data-theme="dark"] .r-output { background: #141716; border: 1px solid var(--border); }
+:root[data-theme="dark"] .scrub-bubble { background: #E2E6E1; color: #1B1E1C; }
+:root[data-theme="dark"] .calc-table { background: #202321; }
+:root[data-theme="dark"] .calc-table th, :root[data-theme="dark"] .calc-table td { border-bottom-color: #333936; }
+:root[data-theme="dark"] .calc-table th { background: #2A2F2C; color: var(--text-muted); }
+:root[data-theme="dark"] .calc-table th:first-child, :root[data-theme="dark"] .calc-table td:first-child { color: var(--text-muted); }
+:root[data-theme="dark"] .calc-table tr.calc-total td { background: #262E4A; color: var(--text); border-top-color: #3D4A7A; }
+:root[data-theme="dark"] .recap-box { background: #232A33; border-color: #34404F; border-left-color: var(--indigo); color: #C9D1DC; }
+
+/* Dark mode: hard-coded SVG colours in the stage scripts (presentation attributes) */
+:root[data-theme="dark"] svg [fill="#1F2421" i] { fill: #E2E6E1; }
+:root[data-theme="dark"] svg [stroke="#1F2421" i] { stroke: #E2E6E1; }
+:root[data-theme="dark"] svg [fill="#5F6660" i],
+:root[data-theme="dark"] svg [fill="#64748B" i],
+:root[data-theme="dark"] svg [fill="#475569" i],
+:root[data-theme="dark"] svg [fill="#334155" i] { fill: #AEB5AF; }
+:root[data-theme="dark"] svg [stroke="#5F6660" i],
+:root[data-theme="dark"] svg [stroke="#64748B" i],
+:root[data-theme="dark"] svg [stroke="#475569" i] { stroke: #9AA29C; }
+:root[data-theme="dark"] svg [fill="#8C928C" i],
+:root[data-theme="dark"] svg [fill="#94A3B8" i] { fill: #949B95; }
+:root[data-theme="dark"] svg [stroke="#8C928C" i],
+:root[data-theme="dark"] svg [stroke="#94A3B8" i],
+:root[data-theme="dark"] svg [stroke="#ADB5BD" i],
+:root[data-theme="dark"] svg [stroke="#BDB9AE" i] { stroke: #7C847E; }
+:root[data-theme="dark"] svg [stroke="#ECE9E2" i],
+:root[data-theme="dark"] svg [stroke="#CBD5E1" i] { stroke: #343A36; }
+:root[data-theme="dark"] svg [fill="#CED4DA" i] { fill: #5A625C; }
+:root[data-theme="dark"] svg [stroke="#fff" i],
+:root[data-theme="dark"] svg [stroke="#ffffff" i] { stroke: #242826; }
+:root[data-theme="dark"] svg [fill="#EDF2FF" i] { fill: #262E4A; }
+:root[data-theme="dark"] svg [fill="#FFF4E6" i] { fill: #3A2A1D; }
+:root[data-theme="dark"] svg [fill="#E6FCF5" i] { fill: #17352C; }
+:root[data-theme="dark"] svg [fill="#FFF5F5" i] { fill: #3B2325; }
+:root[data-theme="dark"] svg [fill="#F1EFEA" i],
+:root[data-theme="dark"] svg [fill="#FAF9F5" i] { fill: #2C312E; }
+:root[data-theme="dark"] svg [fill="#364FC7" i] { fill: #A9BAFF; }
+:root[data-theme="dark"] svg [fill="#D9480F" i],
+:root[data-theme="dark"] svg [fill="#9C3608" i] { fill: #FFBE8A; }
+:root[data-theme="dark"] svg [fill="#087F5B" i] { fill: #6EE7BE; }
+:root[data-theme="dark"] svg [fill="#3B5BDB" i] { fill: #7C97FF; }
+:root[data-theme="dark"] svg [stroke="#3B5BDB" i] { stroke: #7C97FF; }
+:root[data-theme="dark"] svg [fill="#E8590C" i] { fill: #FFA15C; }
+:root[data-theme="dark"] svg [stroke="#E8590C" i] { stroke: #FFA15C; }
+:root[data-theme="dark"] svg [fill="#0CA678" i] { fill: #3DD6A5; }
+:root[data-theme="dark"] svg [stroke="#0CA678" i] { stroke: #3DD6A5; }
+:root[data-theme="dark"] svg [fill="#E03131" i] { fill: #FF7B7B; }
+:root[data-theme="dark"] svg [stroke="#E03131" i] { stroke: #FF7B7B; }
+
+/* Dark mode: hard-coded colours in inline style attributes (HTML built by the stage scripts) */
+:root[data-theme="dark"] [style*="#E6FCF5" i] { background-color: #17352C !important; }
+:root[data-theme="dark"] [style*="background:#EDF2FF" i],
+:root[data-theme="dark"] [style*="background: #EDF2FF" i] { background-color: #262E4A !important; }
+:root[data-theme="dark"] [style*="#FFF4E6" i] { background-color: #3A2A1D !important; }
+:root[data-theme="dark"] [style*="#FFF5F5" i] { background-color: #3B2325 !important; }
+:root[data-theme="dark"] [style*="#F3F1EC" i] { background-color: #2C312E !important; }
+:root[data-theme="dark"] [style*="#F8FAFC" i] { background-color: #232A33 !important; border-color: #3A4654 !important; }
+:root[data-theme="dark"] [style*="#F1EFEA" i] { border-bottom-color: #333936 !important; }
+:root[data-theme="dark"] [style*="#C5D0FA" i] { border-color: #3D4A7A !important; }
+:root[data-theme="dark"] [style*="#FFD8A8" i] { border-color: #6B4A2A !important; }
+:root[data-theme="dark"] [style*="#FFC9C9" i] { border-color: #7A3A3A !important; }
+:root[data-theme="dark"] [style*="#96F2D7" i] { border-color: #2C6B55 !important; }
+:root[data-theme="dark"] [style*="color:#087F5B" i],
+:root[data-theme="dark"] [style*="color: #087F5B" i] { color: #6EE7BE !important; }
+:root[data-theme="dark"] [style*="color:#C92A2A" i] { color: #FFA3A3 !important; }
+:root[data-theme="dark"] [style*="color:#334155" i] { color: #C9D1DC !important; }
+:root[data-theme="dark"] [style*="color:#5F6660" i] { color: #AEB5AF !important; }
+:root[data-theme="dark"] [style*="color:#3B5BDB" i] { color: #A9BAFF !important; }
+:root[data-theme="dark"] [style*="color:#0CA678" i] { color: #3DD6A5 !important; }
+:root[data-theme="dark"] [style*="color:#E8590C" i] { color: #FFA15C !important; }
+:root[data-theme="dark"] [style*="color:#E03131" i] { color: #FF8A8A !important; }
+
+/* Card practice: the cards stages set the answer colours with element.style, which the browser
+   stores as rgb(...), so match both the hex and the rgb forms. */
+:root[data-theme="dark"] [style*="rgb(230, 252, 245)"] { background-color: #17352C !important; }
+:root[data-theme="dark"] [style*="rgb(255, 245, 245)"] { background-color: #3B2325 !important; }
+:root[data-theme="dark"] .tool-card.correct { background: #17352C; border-color: #3DD6A5; }
+:root[data-theme="dark"] .tool-card.wrong { background: #3B2325; border-color: #FF7B7B; }

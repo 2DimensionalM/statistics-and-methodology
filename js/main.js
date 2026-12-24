@@ -337,6 +337,7 @@ function syncLangUI() {
   if (btnBack) {
     btnBack.setAttribute("aria-label", t("Back", "返回"));
   }
+  syncThemeUI();
 }
 
 if (langToggle) {
@@ -344,6 +345,55 @@ if (langToggle) {
     b.addEventListener("click", () => setLang(b.getAttribute("data-lang")));
   });
 }
+
+// Dark / light theme. The choice is saved in localStorage ("stat_studio_theme");
+// on a first visit the inline script in index.html follows prefers-color-scheme.
+const THEME_KEY = "stat_studio_theme";
+const themeToggle = document.getElementById("theme-toggle");
+
+function getTheme() {
+  return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+}
+
+function applyTheme(theme, save) {
+  const next = theme === "dark" ? "dark" : "light";
+  const root = document.documentElement;
+  root.setAttribute("data-theme", next);
+  root.style.colorScheme = next;
+  const meta = document.getElementById("meta-theme-color");
+  if (meta) meta.setAttribute("content", next === "dark" ? "#1B1E1C" : "#FAF9F6");
+  if (save) {
+    try { localStorage.setItem(THEME_KEY, next); } catch {}
+  }
+  syncThemeUI();
+}
+
+function syncThemeUI() {
+  if (!themeToggle) return;
+  const dark = getTheme() === "dark";
+  const label = dark ? t("Switch to light mode", "切换到浅色模式") : t("Switch to dark mode", "切换到夜间模式");
+  themeToggle.setAttribute("aria-label", label);
+  themeToggle.setAttribute("title", label);
+  themeToggle.setAttribute("aria-pressed", dark ? "true" : "false");
+}
+
+if (themeToggle) {
+  // Only change colours: the current screen, step, and progress stay exactly as they are.
+  themeToggle.addEventListener("click", () => applyTheme(getTheme() === "dark" ? "light" : "dark", true));
+}
+
+// Until the user picks a theme, keep following the system setting.
+try {
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  const onSystemChange = (e) => {
+    let saved = null;
+    try { saved = localStorage.getItem(THEME_KEY); } catch {}
+    if (saved !== "dark" && saved !== "light") applyTheme(e.matches ? "dark" : "light", false);
+  };
+  if (mq.addEventListener) mq.addEventListener("change", onSystemChange);
+  else if (mq.addListener) mq.addListener(onSystemChange);
+} catch {}
+applyTheme(getTheme(), false);
 
 function findChapterAndStage(route) {
   for (const ch of CHAPTERS) {
@@ -398,50 +448,33 @@ function setRoute(route, opts = {}) {
 }
 
 function renderHome() {
-  const prog = loadProgress();
-  const allStages = CHAPTERS.flatMap((c) => c.stages);
-  const totalDone = allStages.filter((s) => prog[s.id]).length;
-
   viewEl.appendChild(
     el("section", { className: "hero" }, [
-      el("span", {
-        className: "hero-eyebrow",
-        text: t(`7 Chapters · ${totalDone} / ${allStages.length} Completed`, `7 个板块 · 已完成 ${totalDone} / ${allStages.length}`),
-      }),
       el("h1", { text: "Statistics and Methodology" }),
     ])
   );
   const map = el("section", { className: "roadmap" });
   CHAPTERS.forEach((ch) => {
-    const done = ch.stages.filter((s) => prog[s.id]).length;
-    const total = ch.stages.length;
-    const pct = Math.round((done / total) * 100);
     map.appendChild(
       el("div", { className: "week-card playable", onClick: () => setRoute(ch.id) }, [
         el("div", { className: "week-badge", text: ch.code }),
         el("div", { className: "week-body" }, [
-          el("div", { className: "week-head" }, [
-            el("span", { className: "week-title", text: t(ch.title) }),
-            el("span", { className: "week-tag ready", text: done === total ? t("Done ✓", "已完成 ✓") : done + " / " + total }),
-          ]),
+          el("div", { className: "week-title", text: t(ch.title) }),
           el("div", { className: "week-sub", text: t(ch.sub) }),
-          el("div", { className: "progress-bar-wrap" }, [el("div", { className: "progress-bar-fill", style: "width:" + pct + "%" })]),
         ]),
       ])
     );
   });
   viewEl.appendChild(map);
-  viewEl.appendChild(el("p", { className: "mini-note", text: t("Progress is saved automatically in this browser.", "学习进度自动保存在当前浏览器。") }));
 }
 
 function renderChapterHub(chapter) {
   const prog = loadProgress();
-  const doneCount = chapter.stages.filter((s) => prog[s.id]).length;
   viewEl.appendChild(
     el("section", { className: "hero" }, [
       el("span", {
         className: "hero-eyebrow",
-        text: t(`${t(chapter.label)} · Progress ${doneCount} / ${chapter.stages.length}`, `${t(chapter.label)} · 进度 ${doneCount} / ${chapter.stages.length}`),
+        text: t(chapter.label),
       }),
       el("h1", { text: t(chapter.title) }),
       el("p", { text: t(chapter.sub) }),
