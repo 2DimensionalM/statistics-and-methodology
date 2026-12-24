@@ -27,7 +27,7 @@ const SCENARIOS = [
   },
   {
     title: t("Practice 3 / 3 · Why Rubin's Rules beat single imputation", "实战 3 / 3 · Rubin 合并为什么比单次插补准？"),
-    prompt: t("Why does MI's total variance T include both within-imputation variance Ū and between-imputation variance B? Which card applies?", "考试问：多重插补的总方差 T 为什么既包含组内方差 Ū 又包含组间方差 B？该出哪张卡？"),
+    prompt: t("Why does MI's total variance T include both within-imputation variance Ū and between-imputation variance B? Which card applies?", "问题：多重插补的总方差 T 为什么既包含组内方差 Ū 又包含组间方差 B？该出哪张卡？"),
     correctCard: "mice",
     okText: t("<strong>Nice!</strong> Between-imputation variance B captures uncertainty about the missing values across the m datasets (full PNE uncertainty)!", "<strong>出招正确！</strong> 组间方差 B 捕捉了「缺失值本身不确定性（因为 m 份填补结果不同）」，完整保留了 PNE 三层不确定性！"),
     wrongHint: t("Play the MICE & Rubin's Rules card!", "这是多重插补 Rubin's Rules 的核心原理，打出 MICE 卡！"),
@@ -63,7 +63,7 @@ const SCENARIOS = [
       nextLabel: t("Start practice", "带上卡组，开始实战"),
     },
     ...SCENARIOS.map((sc, i) => ({
-      badge: t(`Practice · ${i + 1} / ${SCENARIOS.length}`, `考场出招 · ${i + 1} / ${SCENARIOS.length}`),
+      badge: t(`Practice · ${i + 1} / ${SCENARIOS.length}`, `练习 · ${i + 1} / ${SCENARIOS.length}`),
       badgeTone: "amber",
       title: sc.title,
       body: sc.prompt,

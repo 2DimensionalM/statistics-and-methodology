@@ -70,7 +70,7 @@ export function mountW7Deck(container, onComplete) {
   });
 
   const footer = el("div", { className: "step-footer" });
-  const doneBtn = el("button", { className: "btn btn-primary", text: t("Done reviewing — Start 18-Question Mock Exam →", "速查完毕，进入 18 题模拟实战 →") });
+  const doneBtn = el("button", { className: "btn btn-primary", text: t("Done reviewing — Start the 18-Question Review Quiz →", "速查完毕，进入 18 题复习测验 →") });
   doneBtn.onclick = () => onComplete?.();
   footer.appendChild(doneBtn);
 

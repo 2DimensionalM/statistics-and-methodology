@@ -22,7 +22,9 @@ Progress is saved automatically in your browser's `localStorage`.
 4. **Chapter 4 — Prediction, Cross-Validation & Multiple Imputation**: Confidence vs prediction intervals, `R²` vs `MSE`, overfitting, centered new-case prediction, K-Fold CV, 2-way vs 3-way splits, MICE (`PNE`), Pool Late, Rubin's Rules, FMI, and trace plot diagnostics.
 5. **Chapter 5 — Moderation & Nonlinearity**: Interaction models, conditional main effects, moderation equations with covariates, Simple Slopes, Johnson-Neyman plots (significance boundary vs effect zero point, continuous-only rule), categorical moderation (`G − 1` interaction terms), and polynomial regression.
 6. **Chapter 6 — Regression Assumptions & Influence Diagnostics**: Post-fit LINE diagnostics (Residuals vs Fitted, Q-Q plot of residuals, independence from study design), HC/Sandwich robust SE, multicollinearity & VIF, leverage, externally studentized residuals, Cook's Distance, and sensitivity analysis.
-7. **Chapter 7 — Concept Deck & Comprehensive Practice**: Filterable 25-card quick-reference deck and an 18-question practice review with chapter-by-chapter feedback.
+7. **Chapter 7 — Concept Deck, Review Quiz & Final Exam**: Filterable 25-card quick-reference deck, an 18-question review with chapter-by-chapter feedback, and a 30-question final exam with step-by-step explanations and a per-chapter breakdown.
+
+Chapters 1–6 each end with **Reference Cards & Warm-up** followed by a **Chapter Quiz** with step-by-step explanations that link back to the step where each idea was taught.
 
 *Note: Course-specific source mapping and pedagogy audit logs are kept locally in `notes/` (excluded from version control).*
 

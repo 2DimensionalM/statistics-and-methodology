@@ -32,6 +32,8 @@ import { mountW6Clinic } from "./stages/w6_clinic.js";
 import { mountW6Cards } from "./stages/w6_cards.js";
 import { mountW7Deck } from "./stages/w7_deck.js";
 import { mountW7Mock } from "./stages/w7_mock.js";
+import { mountW1Quiz, mountW2Quiz, mountW3Quiz, mountW4Quiz, mountW5Quiz, mountW6Quiz, mountW7Final } from "./stages/chapter_quizzes.js";
+import { setQuizNavigator } from "./quiz.js";
 
 const STORAGE_KEY = "stat_studio_progress_v1";
 
@@ -80,9 +82,15 @@ const CHAPTERS = [
       },
       {
         id: "w1_cards", num: "1.5",
-        name: { en: "Chapter 1 Reference Cards & Practice", zh: "第 1 章速查卡与练习" },
-        desc: { en: "5 core concept cards + 4 applied questions", zh: "5 张核心概念卡 + 4 道应用题" },
+        name: { en: "Reference Cards & Warm-up", zh: "速查卡与热身" },
+        desc: { en: "5 concept cards + 4 quick questions to warm up before the chapter quiz", zh: "5 张概念卡 + 4 道小题，为本章测验热身" },
         kind: "cards", mount: mountW1Cards,
+      },
+      {
+        id: "w1_quiz", num: "1.6",
+        name: { en: "Chapter Quiz", zh: "本章测验" },
+        desc: { en: "12 questions with step-by-step explanations", zh: "12 道题，每题附逐步解析" },
+        kind: "quiz-stage", mount: mountW1Quiz,
       },
     ],
   },
@@ -121,9 +129,15 @@ const CHAPTERS = [
       },
       {
         id: "w2_cards", num: "2.5",
-        name: { en: "Chapter 2 Reference Cards & Practice", zh: "第 2 章速查卡与练习" },
-        desc: { en: "4 core concept cards + 3 applied questions", zh: "4 张核心概念卡 + 3 道应用题" },
+        name: { en: "Reference Cards & Warm-up", zh: "速查卡与热身" },
+        desc: { en: "4 concept cards + 3 quick questions to warm up before the chapter quiz", zh: "4 张概念卡 + 3 道小题，为本章测验热身" },
         kind: "cards", mount: mountW2Cards,
+      },
+      {
+        id: "w2_quiz", num: "2.6",
+        name: { en: "Chapter Quiz", zh: "本章测验" },
+        desc: { en: "10 questions with step-by-step explanations", zh: "10 道题，每题附逐步解析" },
+        kind: "quiz-stage", mount: mountW2Quiz,
       },
     ],
   },
@@ -162,9 +176,15 @@ const CHAPTERS = [
       },
       {
         id: "w3_cards", num: "3.5",
-        name: { en: "Chapter 3 Reference Cards & Practice", zh: "第 3 章速查卡与练习" },
-        desc: { en: "4 core concept cards + 3 applied questions", zh: "4 张核心概念卡 + 3 道应用题" },
+        name: { en: "Reference Cards & Warm-up", zh: "速查卡与热身" },
+        desc: { en: "4 concept cards + 3 quick questions to warm up before the chapter quiz", zh: "4 张概念卡 + 3 道小题，为本章测验热身" },
         kind: "cards", mount: mountW3Cards,
+      },
+      {
+        id: "w3_quiz", num: "3.6",
+        name: { en: "Chapter Quiz", zh: "本章测验" },
+        desc: { en: "8 questions with step-by-step explanations", zh: "8 道题，每题附逐步解析" },
+        kind: "quiz-stage", mount: mountW3Quiz,
       },
     ],
   },
@@ -203,9 +223,15 @@ const CHAPTERS = [
       },
       {
         id: "w4_cards", num: "4.5",
-        name: { en: "Chapter 4 Reference Cards & Practice", zh: "第 4 章速查卡与练习" },
-        desc: { en: "4 core concept cards + 3 applied questions", zh: "4 张核心概念卡 + 3 道应用题" },
+        name: { en: "Reference Cards & Warm-up", zh: "速查卡与热身" },
+        desc: { en: "4 concept cards + 3 quick questions to warm up before the chapter quiz", zh: "4 张概念卡 + 3 道小题，为本章测验热身" },
         kind: "cards", mount: mountW4Cards,
+      },
+      {
+        id: "w4_quiz", num: "4.6",
+        name: { en: "Chapter Quiz", zh: "本章测验" },
+        desc: { en: "9 questions with step-by-step explanations", zh: "9 道题，每题附逐步解析" },
+        kind: "quiz-stage", mount: mountW4Quiz,
       },
     ],
   },
@@ -244,9 +270,15 @@ const CHAPTERS = [
       },
       {
         id: "w5_cards", num: "5.5",
-        name: { en: "Chapter 5 Reference Cards & Practice", zh: "第 5 章速查卡与练习" },
-        desc: { en: "4 core concept cards + 3 applied questions", zh: "4 张核心概念卡 + 3 道应用题" },
+        name: { en: "Reference Cards & Warm-up", zh: "速查卡与热身" },
+        desc: { en: "4 concept cards + 3 quick questions to warm up before the chapter quiz", zh: "4 张概念卡 + 3 道小题，为本章测验热身" },
         kind: "cards", mount: mountW5Cards,
+      },
+      {
+        id: "w5_quiz", num: "5.6",
+        name: { en: "Chapter Quiz", zh: "本章测验" },
+        desc: { en: "9 questions with step-by-step explanations", zh: "9 道题，每题附逐步解析" },
+        kind: "quiz-stage", mount: mountW5Quiz,
       },
     ],
   },
@@ -285,19 +317,25 @@ const CHAPTERS = [
       },
       {
         id: "w6_cards", num: "6.5",
-        name: { en: "Chapter 6 Reference Cards & Practice", zh: "第 6 章速查卡与练习" },
-        desc: { en: "4 core concept cards + 3 applied questions", zh: "4 张核心概念卡 + 3 道应用题" },
+        name: { en: "Reference Cards & Warm-up", zh: "速查卡与热身" },
+        desc: { en: "4 concept cards + 3 quick questions to warm up before the chapter quiz", zh: "4 张概念卡 + 3 道小题，为本章测验热身" },
         kind: "cards", mount: mountW6Cards,
+      },
+      {
+        id: "w6_quiz", num: "6.6",
+        name: { en: "Chapter Quiz", zh: "本章测验" },
+        desc: { en: "10 questions with step-by-step explanations", zh: "10 道题，每题附逐步解析" },
+        kind: "quiz-stage", mount: mountW6Quiz,
       },
     ],
   },
   {
     id: "w7", code: "07",
     label: { en: "Chapter 7", zh: "第 7 章" },
-    title: { en: "Full Reference Deck & Comprehensive Quiz (18 Qs)", zh: "全课程速查卡 & 综合测验 (18 题)" },
+    title: { en: "Full Reference Deck, Review Quiz & Final Exam", zh: "全课程速查卡、复习测验与最终考试" },
     sub: {
-      en: "All 25 concept cards filterable by chapter + 18-question review quiz with chapter breakdown",
-      zh: "25 张核心概念卡按章速查 + 18 题综合测验与分章反馈",
+      en: "All 25 concept cards filterable by chapter, an 18-question review quiz, and a 30-question final exam with chapter breakdown",
+      zh: "25 张核心概念卡按章速查 + 18 题复习测验 + 30 题最终考试与分章反馈",
     },
     stages: [
       {
@@ -311,6 +349,12 @@ const CHAPTERS = [
         name: { en: "18-Question Comprehensive Quiz", zh: "18 题综合测验" },
         desc: { en: "Covers Chapters 1–6 plots, tables, and concepts with per-chapter breakdown", zh: "覆盖第 1–6 章读图、读表与概念辨析，自动生成分章反馈" },
         kind: "clinic", mount: mountW7Mock,
+      },
+      {
+        id: "w7_final", num: "7.3",
+        name: { en: "Final Exam", zh: "最终考试" },
+        desc: { en: "30 questions across Chapters 1–6, with step-by-step explanations and a per-chapter breakdown", zh: "30 道题，覆盖第 1–6 章，每题附逐步解析，结束时给出分章成绩" },
+        kind: "quiz-stage", mount: mountW7Final,
       },
     ],
   },
@@ -497,6 +541,7 @@ function renderChapterHub(chapter) {
   viewEl.appendChild(list);
 }
 
+setQuizNavigator((stageId, stepIdx) => { setPendingStepIdx(stepIdx); setRoute(stageId); });
 onLangChange(() => setRoute(currentRoute, { preserveStep: true }));
 syncLangUI();
 setRoute("home");

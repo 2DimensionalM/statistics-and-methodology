@@ -63,7 +63,7 @@ const SCENARIOS = [
       nextLabel: t("Start practice", "带上卡组，开始实战"),
     },
     ...SCENARIOS.map((sc, i) => ({
-      badge: t(`Practice · ${i + 1} / ${SCENARIOS.length}`, `考场出招 · ${i + 1} / ${SCENARIOS.length}`),
+      badge: t(`Practice · ${i + 1} / ${SCENARIOS.length}`, `练习 · ${i + 1} / ${SCENARIOS.length}`),
       badgeTone: "amber",
       title: sc.title,
       body: sc.prompt,

@@ -46,7 +46,7 @@ export function mountW3Dummy(container, onComplete) {
     {
       badge: t("Step 2 · Plugging in 0 and 1", "第 2 步 · 核心计算"),
       badgeTone: "teal",
-      title: t("Predicting group values: just plug 0 and 1 into the equation!", "考试填空题套路：把 0 和 1 代回方程算预测值！"),
+      title: t("Predicting group values: just plug 0 and 1 into the equation!", "实用计算套路：把 0 和 1 代回方程算预测值！"),
       body:
         t("Now plug 0 and 1 into a mixed <strong>R equation</strong>: <code>ŷ = 6.20 + 0.90·D_Eng − 1.10·D_Mkt + 0.25·Exp</code> (reference = Sales). To predict <strong>Marketing</strong> at Exp = 0, set <strong>D_Mkt = 1 and all other dummies = 0</strong> → <code>6.20 + 0 − 1.10 = 5.10</code>!", "理解了 G − 1 原则后，下一步就是把 0 和 1 代回方程算预测值！看一段 <strong>R 软件输出的</strong>混合方程（例如 <code>ŷ = 6.20 + 0.90·D_Eng − 1.10·D_Mkt + 0.25·Exp</code>，参考组是 Sales）。算 <strong>Marketing 组（Exp = 0 或控制工龄时截距）</strong>的预测值：只需把 <strong>D_Mkt = 1，其他所有 Dummy = 0</strong> 代入 → <code>6.20 + 0 − 1.10 = 5.10</code>！"),
       mount({ stageHost }) {
@@ -98,7 +98,7 @@ export function mountW3Dummy(container, onComplete) {
               t("C. Check the bottom Omnibus F-test of summary(m_full).", "C. 看 summary(m_full) 最底部的整体 Omnibus F 检验。"),
             ],
             correctIndex: 1,
-            okText: t("<strong>Spot on!</strong> Multi-level category + covariates → always drop the full dummy block and run <code>anova(m_reduced, m_full)</code>!", "<strong>考场必拿分！</strong> 多组分类变量 + 协变量 → 永远是拿掉整组跑 <code>anova(m_reduced, m_full)</code>！"),
+            okText: t("<strong>Spot on!</strong> Multi-level category + covariates → always drop the full dummy block and run <code>anova(m_reduced, m_full)</code>!", "<strong>关键要点！</strong> 多组分类变量 + 协变量 → 永远是拿掉整组跑 <code>anova(m_reduced, m_full)</code>！"),
             badText: t("Check Step 3: with 3+ groups alongside Horsepower, you must drop the entire block and run <code>anova(m_reduced, m_full)</code>!", "回顾第 3 步的决策表：3 组以上且模型里还有 Horsepower，必须拿掉整组跑 <code>anova(m_reduced, m_full)</code>！"),
             onPass: unlock,
           })

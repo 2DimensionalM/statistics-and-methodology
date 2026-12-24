@@ -39,7 +39,7 @@ const SCENARIOS = [
       badge: t("Chapter 5 Cards · 4 Unlocked", "第 5 章 工具卡 · 已解锁 4 张"),
       badgeTone: "amber",
       title: t("Chapter 5's 4 core concept cards", "第 5 章 调节效应与非线性卡组"),
-      body: t("Tap any card to review its rule and formula, then solve 3 quick scenarios.", "点卡片查看公式与考场要点，然后打通 3 道实战出牌。"),
+      body: t("Tap any card to review its rule and formula, then solve 3 quick scenarios.", "点卡片查看公式与要点，然后完成 3 道练习题。"),
       mount({ stageHost }) {
         let openId = "jn";
         const deck = el("div", { className: "card-deck" });
@@ -63,7 +63,7 @@ const SCENARIOS = [
       nextLabel: t("Start practice", "带上卡组，开始实战"),
     },
     ...SCENARIOS.map((sc, i) => ({
-      badge: t(`Practice · ${i + 1} / ${SCENARIOS.length}`, `考场出招 · ${i + 1} / ${SCENARIOS.length}`),
+      badge: t(`Practice · ${i + 1} / ${SCENARIOS.length}`, `练习 · ${i + 1} / ${SCENARIOS.length}`),
       badgeTone: "amber",
       title: sc.title,
       body: sc.prompt,

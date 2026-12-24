@@ -1,4 +1,4 @@
-// Stage 7.2: 18-Question Full-Course Mock Exam Gauntlet (Ch. 1–6, 3 per chapter)
+// Stage 7.2: 18-question full-course review quiz (Ch. 1-6, 3 per chapter)
 import { el, svgEl, t } from "../engine.js";
 
 function miniResidualFunnelSvg() {
@@ -73,7 +73,7 @@ export function mountW7Mock(container, onComplete, jumpToWeek) {
         t("D. You cannot tell whether p < 0.05 from a 95% CI.", "D. 无法从 95% CI 判断 p 是否小于 0.05。"),
       ],
       ans: 1,
-      exp: t("Golden equivalence: <strong>0 ∈ 95% CI ⇔ two-sided p ≥ 0.05 (do not reject H₀)</strong>.", "考场黄金等价：<strong>0 ∈ 95% CI ⇔ 双侧检验 p ≥ 0.05（不拒绝 H₀）</strong>。"),
+      exp: t("Golden equivalence: <strong>0 ∈ 95% CI ⇔ two-sided p ≥ 0.05 (do not reject H₀)</strong>.", "常用等价关系：<strong>0 ∈ 95% CI ⇔ 双侧检验 p ≥ 0.05（不拒绝 H₀）</strong>。"),
     },
     {
       ch: "1",
@@ -280,7 +280,7 @@ export function mountW7Mock(container, onComplete, jumpToWeek) {
     const card = el("div", { className: "canvas-card" });
     card.appendChild(
       el("div", { className: "canvas-header" }, [
-        el("span", { className: "canvas-badge amber", text: `${t("Mock", "模拟")} · ${chLabel(item.ch)}` }),
+        el("span", { className: "canvas-badge amber", text: `${t("Review", "复习")} · ${chLabel(item.ch)}` }),
         el("span", { className: "step-counter", text: `${idx + 1} / ${QUESTIONS.length}` }),
       ])
     );
@@ -324,7 +324,7 @@ export function mountW7Mock(container, onComplete, jumpToWeek) {
             else if (j === oIdx && !ok) x.classList.add("wrong");
           });
           fb.className = ok ? "feedback-box ok" : "feedback-box bad";
-          fb.innerHTML = `<strong>${ok ? t("Correct!", "答对了！") : t(`Not quite (Topic: ${chLabel(item.ch)})`, `答错了（考点：${chLabel(item.ch)}）`)}</strong><br/>${item.exp}`;
+          fb.innerHTML = `<strong>${ok ? t("Correct!", "答对了！") : t(`Not quite (Topic: ${chLabel(item.ch)})`, `答错了（知识点：${chLabel(item.ch)}）`)}</strong><br/>${item.exp}`;
           btnNext.disabled = false;
         },
       });
@@ -347,11 +347,11 @@ export function mountW7Mock(container, onComplete, jumpToWeek) {
 
     container.appendChild(
       el("section", { className: "hero" }, [
-        el("span", { className: "hero-eyebrow", text: t("18-Question Mock Exam Complete!", "18 题综合测验完成！") }),
+        el("span", { className: "hero-eyebrow", text: t("18-Question Review Quiz Complete!", "18 题综合测验完成！") }),
         el("h1", { text: t(`Score: ${correct} / ${total} (${pct}%)`, `总分：${correct} / ${total}（${pct}%）`) }),
         el("p", {
           text: pct >= 80
-            ? t("Very solid! You've mastered the core concepts across all 6 chapters—a quick glance at any weaker chapter's card deck is all you need.", "非常稳！6 章核心考点已基本打通，考前再瞄一眼弱项章的卡组即可上场。")
+            ? t("Very solid! You've mastered the core concepts across all 6 chapters—a quick glance at any weaker chapter's card deck is all you need.", "非常稳！6 章核心知识点已基本掌握，考前再瞄一眼弱项章的卡组即可上场。")
             : t("Weak spots spotted! The highlighted chapters below are the best places to review for the biggest score jump:", "已经摸清薄弱点！下面标橙的章就是你最值得回刷一轮的提分区："),
         }),
       ])
@@ -371,7 +371,7 @@ export function mountW7Mock(container, onComplete, jumpToWeek) {
           el("div", { className: "stage-num", text: chLabel(ch) }),
           el("div", { className: "stage-info" }, [
             el("div", { className: "stage-name", text: t(`${chLabel(ch)} accuracy: ${wc} / ${wr.length}`, `${chLabel(ch)} 正确率：${wc} / ${wr.length}`) }),
-            el("div", { className: "stage-desc", text: good ? t("Solid mastery ✓", "本章考点很稳 ✓") : t("Tap to jump back and review this chapter", "建议点此回到本章快速复盘") }),
+            el("div", { className: "stage-desc", text: good ? t("Solid mastery ✓", "本章知识点很稳 ✓") : t("Tap to jump back and review this chapter", "建议点此回到本章快速复盘") }),
           ]),
           el("div", { className: "stage-status", text: good ? t("Solid", "稳") : t("Review →", "去复习 →") }),
         ])
@@ -381,7 +381,7 @@ export function mountW7Mock(container, onComplete, jumpToWeek) {
 
     container.appendChild(
       el("div", { className: "btn-row" }, [
-        el("button", { className: "btn btn-secondary", text: t("Retake Mock Exam", "再刷一遍综合测验"), onClick: () => { idx = 0; results.length = 0; renderQuestion(); } }),
+        el("button", { className: "btn btn-secondary", text: t("Retake Review Quiz", "再刷一遍综合测验"), onClick: () => { idx = 0; results.length = 0; renderQuestion(); } }),
         el("button", { className: "btn btn-teal", text: t("Mark Complete & Return", "标记完成并返回"), onClick: onComplete }),
       ])
     );

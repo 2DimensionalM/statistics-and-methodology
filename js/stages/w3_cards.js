@@ -39,7 +39,7 @@ const SCENARIOS = [
       badge: t("Chapter 3 Cards · 4 Unlocked", "第 3 章 工具卡 · 已解锁 4 张"),
       badgeTone: "amber",
       title: t("Chapter 3's 4 core concept cards", "第 3 章 多元回归与分类变量卡组"),
-      body: t("Tap any card to review its rule and formula, then solve 3 quick scenarios.", "点卡片查看公式与英文考点，准备好就进实战出牌。"),
+      body: t("Tap any card to review its rule and formula, then solve 3 quick scenarios.", "点卡片查看公式与要点，准备好就进入练习。"),
       mount({ stageHost }) {
         let openId = "partial";
         const deck = el("div", { className: "card-deck" });
@@ -63,7 +63,7 @@ const SCENARIOS = [
       nextLabel: t("Start practice", "带上卡组，开始实战"),
     },
     ...SCENARIOS.map((sc, i) => ({
-      badge: t(`Practice · ${i + 1} / ${SCENARIOS.length}`, `考场出招 · ${i + 1} / ${SCENARIOS.length}`),
+      badge: t(`Practice · ${i + 1} / ${SCENARIOS.length}`, `练习 · ${i + 1} / ${SCENARIOS.length}`),
       badgeTone: "amber",
       title: sc.title,
       body: sc.prompt,

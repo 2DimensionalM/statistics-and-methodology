@@ -40,7 +40,7 @@ export function mountW6Sensitivity(container, onComplete) {
             ],
             correctIndex: 1,
             okText: t("<strong>Textbook practice!</strong> Only confirmed, unfixable data errors should be removed; keep real cases and report the sensitivity check.", "<strong>教科书级满分做法！</strong> 只有确认为不可修复的数据录入错误才删除；真实样本应保留，并用敏感性分析证明结论稳健。"),
-            badText: t("Never quietly drop genuine observations just to inflate R²!", "千万不能为了刷高 R² 偷偷删除真实观测值，这是学术和考试的大忌！"),
+            badText: t("Never quietly drop genuine observations just to inflate R²!", "千万不能为了刷高 R² 偷偷删除真实观测值，这是数据分析的大忌！"),
             onPass: unlock,
           })
         );

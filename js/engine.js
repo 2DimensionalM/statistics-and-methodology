@@ -48,6 +48,7 @@ export function t(enOrObj, zh) {
 // Track active step index so toggling language keeps the user on the same frame
 let activeStepIdx = 0;
 let pendingInitialStep = null;
+export function setActiveStepIdx(n) { activeStepIdx = n; }
 export function getActiveStepIdx() {
   return activeStepIdx;
 }

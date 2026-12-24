@@ -96,7 +96,7 @@ export function mountW6Cards(container, onComplete) {
       badge: t("Chapter 6 Tool Cards · 4 Unlocked", "第 6 章 工具卡 · 已解锁 4 张"),
       badgeTone: "amber",
       title: t("Chapter 6 Diagnostics & Influence Deck", "第 6 章 诊断与强影响点卡组"),
-      body: t("Tap each card to review its rule, then play 3 scenario drills to complete all 6 chapters' decks!", "点卡片复习考场规则，接着打通 3 道实战出牌，集齐全部 6 周卡组！"),
+      body: t("Tap each card to review its rule, then play 3 scenario drills to complete all 6 chapters' decks!", "点卡片复习核心规则，接着打通 3 道实战出牌，集齐全部 6 章卡组！"),
       mount({ stageHost }) {
         let openId = "line";
         const deck = el("div", { className: "card-deck" });
@@ -165,5 +165,5 @@ export function mountW6Cards(container, onComplete) {
     })),
   ];
 
-  return createStepPlayer({ container, steps, finishLabel: t("Chapter 6 complete! Unlock Full Course Review & Mock Exam", "第 6 章 全通关！解锁总复习与全真模拟"), onComplete });
+  return createStepPlayer({ container, steps, finishLabel: t("Chapter 6 complete! Go to the Full Course Review", "第 6 章 全通关！进入全课程总复习"), onComplete });
 }

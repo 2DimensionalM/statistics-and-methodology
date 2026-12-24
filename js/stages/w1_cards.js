@@ -82,7 +82,7 @@ const SCENARIOS = [
       badge: t("Reference Cards · 5 Unlocked", "工具卡 · 已解锁 5 张"),
       badgeTone: "amber",
       title: t("Chapter 1's 5 core ideas, distilled into plain cards", "第 1 章 全部核心招式，已凝结成 5 张白话卡"),
-      body: t("Tap any card to expand its formula, then use this deck to solve 4 quick practice scenarios.", "每一张都是你刚才亲手学懂的概念。点任意卡片可以展开它的考试公式，看完就用这副手牌打通 4 道实战题。"),
+      body: t("Tap any card to expand its formula, then use this deck to solve 4 quick practice scenarios.", "每一张都是你刚才亲手学懂的概念。点任意卡片可以展开它的公式，看完就用这副手牌打通 4 道实战题。"),
       mount({ stageHost }) {
         let openId = "slr";
         const deck = el("div", { className: "card-deck" });
@@ -114,7 +114,7 @@ const SCENARIOS = [
       nextLabel: t("Start practice", "带上卡组，开始实战"),
     },
     ...SCENARIOS.map((sc, sIdx) => ({
-      badge: t(`Practice · ${sIdx + 1} / ${SCENARIOS.length}`, `考场出招 · ${sIdx + 1} / ${SCENARIOS.length}`),
+      badge: t(`Practice · ${sIdx + 1} / ${SCENARIOS.length}`, `练习 · ${sIdx + 1} / ${SCENARIOS.length}`),
       badgeTone: "amber",
       title: sc.title,
       body: sc.prompt,

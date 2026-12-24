@@ -153,7 +153,7 @@ export function mountW1Clinic(container, onComplete) {
     {
       badge: t("Case 3 / 3 · CI vs p-Value", "练习 3 / 3 · CI 与 p 值排雷"),
       badgeTone: "coral",
-      title: t("Fix this smooth-sounding but wrong conclusion", "修复这条“听起来很顺、考场必扣分”的结论"),
+      title: t("Fix this smooth-sounding but wrong conclusion", "修复这条“听起来很顺、很容易出错”的结论"),
       body:
         t("A regression slope is <strong>β̂₁ = 0.36</strong> with a 95% CI of <strong>[−0.12, 0.84]</strong>. A report claims: <em>“Since most of the interval is above 0, the result is significant, and there is a 95% probability the true slope lies inside it.”</em> What is wrong?", "某回归斜率的估计值是 <strong>β̂₁ = 0.36</strong>，95% 置信区间是 <strong>[−0.12, 0.84]</strong>。报告里写着：<em>「因为区间大部分都在 0 右边，而且假设检验得到显著结果，说明有 95% 概率总体斜率落在这个区间里。」</em> 哪里出了问题？"),
       requireUnlock: true,

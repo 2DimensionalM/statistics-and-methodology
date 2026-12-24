@@ -152,7 +152,7 @@ export function mountW2Missing(container, onComplete) {
     {
       badge: t("Step 5 · Quick Check", "第 5 步 · 过关小测"),
       badgeTone: "amber",
-      title: t("Quick Check: MAR or MNAR?", "考场必考辨析：这是 MAR 还是 MNAR？"),
+      title: t("Quick Check: MAR or MNAR?", "关键辨析：这是 MAR 还是 MNAR？"),
       body:
         t("In a mental health survey, <strong>people with more severe depression are more likely to skip the depression item itself</strong> (with no other variable explaining why). Which mechanism is this?", "一项心理健康问卷中，<strong>抑郁症状越严重的人越容易跳过「抑郁量表」这一题</strong>（而表里没有其他变量能解释这种漏填）。这属于哪种缺失机制？"),
       requireUnlock: true,
