@@ -228,22 +228,33 @@ export function mountW2Missing(container, onComplete) {
         stageHost.innerHTML = `${t("<div class='w3-grid' style='grid-template-columns:22px repeat(3, minmax(0, 1fr))'><div class='h'></div><div class='h'>X</div><div class='h'>Y</div><div class='h'>Z</div><div class='rl'>1</div><div class='c' data-r='0' data-c='0'>12</div><div class='c' data-r='0' data-c='1'>5</div><div class='c' data-r='0' data-c='2'>8</div><div class='rl'>2</div><div class='c' data-r='1' data-c='0'>15</div><div class='c' data-r='1' data-c='1'>7</div><div class='c na' data-r='1' data-c='2'>NA</div><div class='rl'>3</div><div class='c' data-r='2' data-c='0'>9</div><div class='c na' data-r='2' data-c='1'>NA</div><div class='c' data-r='2' data-c='2'>6</div><div class='rl'>4</div><div class='c na' data-r='3' data-c='0'>NA</div><div class='c' data-r='3' data-c='1'>4</div><div class='c' data-r='3' data-c='2'>11</div></div>", "<div class='w3-grid' style='grid-template-columns:22px repeat(3, minmax(0, 1fr))'><div class='h'></div><div class='h'>X</div><div class='h'>Y</div><div class='h'>Z</div><div class='rl'>1</div><div class='c' data-r='0' data-c='0'>12</div><div class='c' data-r='0' data-c='1'>5</div><div class='c' data-r='0' data-c='2'>8</div><div class='rl'>2</div><div class='c' data-r='1' data-c='0'>15</div><div class='c' data-r='1' data-c='1'>7</div><div class='c na' data-r='1' data-c='2'>NA</div><div class='rl'>3</div><div class='c' data-r='2' data-c='0'>9</div><div class='c na' data-r='2' data-c='1'>NA</div><div class='c' data-r='2' data-c='2'>6</div><div class='rl'>4</div><div class='c na' data-r='3' data-c='0'>NA</div><div class='c' data-r='3' data-c='1'>4</div><div class='c' data-r='3' data-c='2'>11</div></div>")}<div class='w3-cap'></div>`;
         extraHost.innerHTML = `<div class='recap-box' style='margin-top:8px;'>${t("Coverage(X, Z) = rows with both observed ÷ all rows. A missing value in another column, such as Y, does not matter.", "覆盖率(X, Z) = 两者都观测到的行数 ÷ 总行数。其他列（例如 Y）是否缺失并不影响。")}</div>`;
         const cells = [...stageHost.querySelectorAll('.w3-grid .c')];
-        const heads = [...stageHost.querySelectorAll('.w3-grid .h')];
+        const heads = [...stageHost.querySelectorAll('.w3-grid .h')].slice(1);
         const cap = stageHost.querySelector('.w3-cap');
         let sel = [0, 2];
         const draw = () => {
-          const [a, b] = sel;
           heads.forEach((h, j) => { h.style.color = sel.includes(j) ? '#E8590C' : ''; h.style.cursor = 'pointer'; });
+          if (sel.length < 2) {
+            cells.forEach((c) => { c.classList.remove('hit'); c.classList.toggle('dim', sel.length === 1 && +c.dataset.c !== sel[0]); });
+            cap.innerHTML = sel.length === 1
+              ? t("Picked " + heads[sel[0]].textContent + ". Tap one more column.", "已选 " + heads[sel[0]].textContent + "，再点一个列名。")
+              : t("Tap two column names.", "点两个列名。");
+            return;
+          }
+          const [a, b] = sel;
           let both = 0;
           for (let r = 0; r < 4; r++) {
             const ok = [a, b].every((j) => !cells.find((c) => +c.dataset.r === r && +c.dataset.c === j).classList.contains('na'));
             if (ok) both++;
             cells.filter((c) => +c.dataset.r === r).forEach((c) => { const inPair = +c.dataset.c === a || +c.dataset.c === b; c.classList.toggle('hit', ok && inPair); c.classList.toggle('dim', !inPair); });
           }
-          const nm = heads[a].textContent + (a === b ? '' : ', ' + heads[b].textContent);
-          cap.innerHTML = t("Coverage", "覆盖率") + '(' + nm + ') = ' + both + ' / 4 = <strong>' + (both * 25) + '%</strong>' + (a === b ? ' (' + t("one variable with itself: its proportion observed", "变量与自身：它的观测比例") + ')' : '');
+          const nm = heads[a].textContent + ', ' + heads[b].textContent;
+          cap.innerHTML = t("Coverage", "覆盖率") + '(' + nm + ') = ' + both + ' / 4 = <strong>' + (both * 25) + '%</strong>';
         };
-        heads.forEach((h, j) => h.onclick = () => { sel = sel.length === 2 ? [j] : (sel[0] === j ? [j, j] : [sel[0], j]); draw(); });
+        heads.forEach((h, j) => h.onclick = () => {
+          if (sel.includes(j)) sel = sel.filter((x) => x !== j);
+          else sel = sel.length >= 2 ? [j] : sel.concat(j).sort((x, y) => x - y);
+          draw();
+        });
         draw();
       },
     },
