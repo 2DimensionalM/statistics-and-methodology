@@ -453,6 +453,7 @@ function setRoute(route, opts = {}) {
   if (typeof currentCleanup === "function") { currentCleanup(); currentCleanup = null; }
   currentRoute = route;
   viewEl.innerHTML = "";
+  viewEl.classList.toggle("ch2-stage", typeof route === "string" && route.startsWith("w2_"));
   if (!preserveStep && typeof window !== "undefined" && window.scrollTo) window.scrollTo({ top: 0 });
   syncLangUI();
 

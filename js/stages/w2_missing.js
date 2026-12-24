@@ -18,7 +18,7 @@ export function mountW2Missing(container, onComplete) {
           const cc = cells.filter((c) => +c.dataset.c === j);
           cells.forEach((c) => c.classList.toggle('dim', j !== null && +c.dataset.c !== j));
           const m = cc.filter((c) => c.classList.contains('na')).length;
-          cap.innerHTML = j === null ? t("Grey cells are empty.", "灰色格子是空的。") : '<strong>' + heads[j].textContent + '</strong>: ' + m + ' / ' + cc.length + ' ' + t("cells empty", "个格子是空的");
+          cap.innerHTML = j === null ? t("Red NA cells are empty.", "红色的 NA 格子是空的。") : '<strong>' + heads[j].textContent + '</strong>: ' + m + ' / ' + cc.length + ' ' + t("cells empty", "个格子是空的");
         };
         heads.forEach((h, j) => { h.style.cursor = 'pointer'; h.onclick = () => col(j); });
         cells.forEach((c) => c.onclick = () => col(+c.dataset.c));
@@ -30,40 +30,125 @@ export function mountW2Missing(container, onComplete) {
       badgeTone: "teal",
       title: t("Not every empty cell is a missing datum", "并不是每个空格都是缺失数据"),
       body:
-        t("Sometimes a cell is empty because <strong>no value exists</strong> or the question does not apply. Nothing is missing there, because there is nothing to observe.", "有时空格是因为<strong>根本不存在这个值</strong>，或者这个问题不适用。那里没有缺失，因为本来就没有可观测的东西。"),
+        t("But not every empty cell is missing. Sometimes a cell is empty because <strong>no value exists</strong> or the question does not apply. Nothing is missing there.", "但并不是每个空格都是缺失。有时空格是因为<strong>根本不存在这个值</strong>，或者这个问题不适用。那里没有缺失。"),
       mount({ stageHost, extraHost, unlock }) {
         stageHost.innerHTML = `${t("<div class='w3-cards c1'><div class='w3-card info'><b>Firm profit after bankruptcy</b><span>The firm no longer exists, so there is no profit.</span></div><div class='w3-card info'><b>Work satisfaction if unemployed</b><span>No job, so no satisfaction with work.</span></div><div class='w3-card info'><b>After a gateway question</b><span>“Do you smoke?” = No, so the smoking follow-ups are skipped by design.</span></div></div>", "<div class='w3-cards c1'><div class='w3-card info'><b>公司破产后的利润</b><span>公司已不存在，所以没有利润。</span></div><div class='w3-card info'><b>失业者的工作满意度</b><span>没有工作，就没有对工作的满意度。</span></div><div class='w3-card info'><b>门槛题之后</b><span>“你吸烟吗？”= 否，后面的吸烟问题按设计跳过。</span></div></div>")}`;
         extraHost.innerHTML = `<div class='recap-box' style='margin-top:8px;'>${t("Missing = a value <strong>should</strong> be there but was not observed. Empty because no value exists = <strong>not</strong> missing.", "缺失 = 那里<strong>应该</strong>有值，但没有观测到。因为不存在值而空着 = <strong>不</strong>算缺失。")}</div>`;
       },
     },
     {
-      badge: t("Step 3 · Notation Y and R", "第 3 步 · 记号 Y 与 R"),
+      badge: t("Step 3 · The Data Table Y", "第 3 步 · 数据表 Y"),
       badgeTone: "teal",
-      title: t("The data table Y, its observed and missing parts, and the pattern matrix R", "数据表 Y、它的已观测与缺失部分，以及模式矩阵 R"),
+      title: t("Some cells are missing, so we need a way to record where", "有些格子缺失了，所以需要一种办法记录缺失在哪里"),
       body:
-        t("Tap a row. The left grid is <strong>Y</strong>; the right grid is <strong>R</strong>, which records for every cell whether it was observed.", "点一行。左边是 <strong>Y</strong>；右边是 <strong>R</strong>，它记录每个格子是否被观测到。"),
+        t("Now that we know which empty cells are missing, we need to <strong>record where they are</strong>. Start with the data itself: the whole table is called <strong>Y</strong>. Tap a row.", "知道哪些空格算缺失之后，就需要<strong>记录它们在哪里</strong>。先看数据本身：整张表叫作 <strong>Y</strong>。点一行。"),
       mount({ stageHost, extraHost, unlock }) {
-        stageHost.innerHTML = `<div style='display:grid;grid-template-columns:1fr 1fr;gap:10px;'><div><div class='w3-cap' style='margin:0 0 2px;'><strong>Y</strong></div>${t("<div class='w3-grid' style='grid-template-columns:repeat(2, minmax(0, 1fr))'><div class='h'>X</div><div class='h'>Y</div><div class='c miss' data-r='0' data-c='0'>–</div><div class='c' data-r='0' data-c='1'>y</div><div class='c miss' data-r='1' data-c='0'>–</div><div class='c na' data-r='1' data-c='1'>NA</div><div class='c na' data-r='2' data-c='0'>NA</div><div class='c' data-r='2' data-c='1'>y</div><div class='c na' data-r='3' data-c='0'>NA</div><div class='c na' data-r='3' data-c='1'>NA</div></div>", "<div class='w3-grid' style='grid-template-columns:repeat(2, minmax(0, 1fr))'><div class='h'>X</div><div class='h'>Y</div><div class='c miss' data-r='0' data-c='0'>–</div><div class='c' data-r='0' data-c='1'>y</div><div class='c miss' data-r='1' data-c='0'>–</div><div class='c na' data-r='1' data-c='1'>NA</div><div class='c na' data-r='2' data-c='0'>NA</div><div class='c' data-r='2' data-c='1'>y</div><div class='c na' data-r='3' data-c='0'>NA</div><div class='c na' data-r='3' data-c='1'>NA</div></div>")}</div><div><div class='w3-cap' style='margin:0 0 2px;'><strong>R</strong></div>${t("<div class='w3-grid' style='grid-template-columns:repeat(2, minmax(0, 1fr))'><div class='h'>X</div><div class='h'>Y</div><div class='c' data-r='0' data-c='0'>1</div><div class='c' data-r='0' data-c='1'>1</div><div class='c' data-r='1' data-c='0'>1</div><div class='c' data-r='1' data-c='1'>0</div><div class='c' data-r='2' data-c='0'>0</div><div class='c' data-r='2' data-c='1'>1</div><div class='c' data-r='3' data-c='0'>0</div><div class='c' data-r='3' data-c='1'>0</div></div>", "<div class='w3-grid' style='grid-template-columns:repeat(2, minmax(0, 1fr))'><div class='h'>X</div><div class='h'>Y</div><div class='c' data-r='0' data-c='0'>1</div><div class='c' data-r='0' data-c='1'>1</div><div class='c' data-r='1' data-c='0'>1</div><div class='c' data-r='1' data-c='1'>0</div><div class='c' data-r='2' data-c='0'>0</div><div class='c' data-r='2' data-c='1'>1</div><div class='c' data-r='3' data-c='0'>0</div><div class='c' data-r='3' data-c='1'>0</div></div>")}</div></div><div class='feedback-box ok w3-detail'></div>`;
-        extraHost.innerHTML = `${t("<div class='w3-cards c2'><div class='w3-card'><b>Y</b><span>The whole N × P data table (N rows, P variables), not only the outcome.</span></div><div class='w3-card'><b>Yobs</b><span>The part of Y we did observe.</span></div><div class='w3-card'><b>Ymis</b><span>The part that exists but was not observed.</span></div><div class='w3-card'><b>R</b><span>N × P matrix: 1 = observed, 0 = missing (in R).</span></div></div>", "<div class='w3-cards c2'><div class='w3-card'><b>Y</b><span>整张 N × P 数据表（N 行、P 个变量），不只是结果变量。</span></div><div class='w3-card'><b>Yobs</b><span>Y 中我们观测到的部分。</span></div><div class='w3-card'><b>Ymis</b><span>存在但没有被观测到的部分。</span></div><div class='w3-card'><b>R</b><span>N × P 矩阵：在 R 软件中 1 = 观测到，0 = 缺失。</span></div></div>")}`;
-        const gs = [...stageHost.querySelectorAll('.w3-grid')];
+        stageHost.innerHTML = `<div class='w3-cap' style='margin:0 0 2px;'><strong>Y</strong>: ${t("N = 4 people × P = 2 variables", "N = 4 人 × P = 2 个变量")}</div><div class='w3-grid' style='grid-template-columns:auto repeat(2, minmax(0, 1fr))'><div class='h'></div><div class='h'>${t("Age", "年龄")}</div><div class='h'>${t("Income", "收入")}</div><div class='rl' data-r='0'>Ana</div><div class='c' data-r='0'>34</div><div class='c na' data-r='0'>NA</div><div class='rl' data-r='1'>Ben</div><div class='c' data-r='1'>41</div><div class='c' data-r='1'>3100</div><div class='rl' data-r='2'>Chen</div><div class='c na' data-r='2'>NA</div><div class='c' data-r='2'>2400</div><div class='rl' data-r='3'>Dina</div><div class='c' data-r='3'>52</div><div class='c na' data-r='3'>NA</div></div><div class='feedback-box ok w3-detail'></div>`;
+        extraHost.innerHTML = `${t("<div class='w3-cards c1'><div class='w3-card'><b>Y = the whole data table</b><span>N rows (people) × P columns (variables). Here N = 4 and P = 2. Y includes every variable, not only the outcome.</span></div></div>", "<div class='w3-cards c1'><div class='w3-card'><b>Y = 整张数据表</b><span>N 行（人）× P 列（变量）。这里 N = 4，P = 2。Y 包含所有变量，不只是结果变量。</span></div></div>")}<div class='recap-box' style='margin-top:8px;'>${t("Careful: here <strong>Y</strong> is the name of the whole table. It is not the outcome variable from a regression.", "注意：这里的 <strong>Y</strong> 是整张表的名字，不是回归里的结果变量。")}</div>`;
+        const cells = [...stageHost.querySelectorAll('.w3-grid .c, .w3-grid .rl')];
         const det = stageHost.querySelector('.w3-detail');
         const INFO = [
-          t("Row 1: X and Y are both observed, so R = (1, 1). Both values are in Yobs.", "第 1 行：X 和 Y 都观测到了，所以 R = (1, 1)。两个值都属于 Yobs。"),
-          t("Row 2: X is observed, Y is missing, so R = (1, 0). X is in Yobs; the value behind Y’s dot is in Ymis.", "第 2 行：X 观测到，Y 缺失，所以 R = (1, 0)。X 属于 Yobs；Y 的点号背后的值属于 Ymis。"),
-          t("Row 3: X is missing, Y is observed, so R = (0, 1). Y is in Yobs; X’s true value is in Ymis.", "第 3 行：X 缺失，Y 观测到，所以 R = (0, 1)。Y 属于 Yobs；X 的真实值属于 Ymis。"),
-          t("Row 4: both are missing, so R = (0, 0). Both true values are in Ymis.", "第 4 行：两者都缺失，所以 R = (0, 0)。两个真实值都属于 Ymis。"),
+          t("Ana: Age 34 is observed, Income is NA. Income exists, but we did not see it.", "Ana：年龄 34 观测到了，收入是 NA。收入存在，只是我们没看到。"),
+          t("Ben: Age 41 and Income 3100 are both observed. Nothing is missing.", "Ben：年龄 41 和收入 3100 都观测到了，没有缺失。"),
+          t("Chen: Age is NA, Income 2400 is observed.", "Chen：年龄是 NA，收入 2400 观测到了。"),
+          t("Dina: Age 52 is observed, Income is NA.", "Dina：年龄 52 观测到了，收入是 NA。"),
         ];
-        const pick = (i) => { gs.forEach((g) => [...g.querySelectorAll('.c')].forEach((c) => c.classList.toggle('sel', +c.dataset.r === i))); det.innerHTML = INFO[i]; };
-        gs.forEach((g) => [...g.querySelectorAll('.c')].forEach((c) => { c.classList.add('tap'); c.onclick = () => pick(+c.dataset.r); }));
-        pick(1);
+        const pick = (i) => { cells.forEach((c) => c.classList.toggle('sel', +c.dataset.r === i)); det.innerHTML = INFO[i]; };
+        cells.forEach((c) => { c.classList.add('tap'); c.onclick = () => pick(+c.dataset.r); });
+        pick(0);
       },
     },
     {
-      badge: t("Step 4 · Missing Data Patterns", "第 4 步 · 缺失数据模式"),
+      badge: t("Step 4 · Building R", "第 4 步 · 一步步写出 R"),
+      badgeTone: "teal",
+      title: t("R copies the table, but keeps only “seen” or “not seen”", "R 照着数据表抄一遍，但只记“看到了”或“没看到”"),
+      body:
+        t("<strong>R</strong> is a second table with the same size as Y (N × P). For every cell of Y: <strong>value present → write 1</strong>, <strong>NA → write 0</strong>. Press <strong>Next cell</strong> to fill R one cell at a time.", "<strong>R</strong> 是和 Y 一样大（N × P）的第二张表。对 Y 的每个格子：<strong>有值 → 写 1</strong>，<strong>NA → 写 0</strong>。点<strong>下一格</strong>，一格一格地填 R。"),
+      mount({ stageHost, extraHost, unlock }) {
+        const Y = [["34", "NA"], ["41", "3100"], ["NA", "2400"], ["52", "NA"]];
+        const names = ["Ana", "Ben", "Chen", "Dina"];
+        const grid = (side) => {
+          let h = "<div class='w3-grid' style='grid-template-columns:auto repeat(2, minmax(0, 1fr))'><div class='h'></div><div class='h'>" + t("Age", "年龄") + "</div><div class='h'>" + t("Income", "收入") + "</div>";
+          for (let r = 0; r < 4; r++) {
+            h += "<div class='rl' data-r='" + r + "'>" + names[r] + "</div>";
+            for (let c = 0; c < 2; c++) {
+              const k = r * 2 + c;
+              if (side === "Y") h += "<div class='c" + (Y[r][c] === "NA" ? " na" : "") + "' data-k='" + k + "'>" + Y[r][c] + "</div>";
+              else h += "<div class='c" + (Y[r][c] === "NA" ? " miss" : "") + "' data-k='" + k + "' style='visibility:hidden'>" + (Y[r][c] === "NA" ? "0" : "1") + "</div>";
+            }
+          }
+          return h + "</div>";
+        };
+        stageHost.innerHTML = "<div style='display:grid;grid-template-columns:1fr 1fr;gap:10px;'><div><div class='w3-cap' style='margin:0 0 2px;'><strong>Y</strong> · " + t("the data", "数据") + "</div>" + grid("Y") + "</div><div><div class='w3-cap' style='margin:0 0 2px;'><strong>R</strong> · " + t("1 = seen, 0 = NA", "1 = 看到，0 = NA") + "</div>" + grid("R") + "</div></div><div class='feedback-box ok w3-detail'></div>";
+        extraHost.innerHTML = "<div class='w3-player'><button class='btn btn-secondary w3-prev'>" + t("◀ Back one cell", "◀ 上一格") + "</button><button class='btn btn-primary w3-next'>" + t("Next cell ▶", "下一格 ▶") + "</button></div><div class='w3-cap w3-count'></div><div class='recap-box' style='margin-top:8px;'>" + t("<strong>R</strong> = the <strong>pattern matrix</strong>: same shape as Y, but it stores only where values are observed (1) or missing (0).", "<strong>R</strong> = <strong>模式矩阵 (pattern matrix)</strong>：形状和 Y 一样，但只记录哪里观测到（1）、哪里缺失（0）。") + "</div>";
+        const yc = [...stageHost.querySelectorAll('.w3-grid')][0].querySelectorAll('.c');
+        const rc = [...stageHost.querySelectorAll('.w3-grid')][1].querySelectorAll('.c');
+        const det = stageHost.querySelector('.w3-detail');
+        const cnt = extraHost.querySelector('.w3-count');
+        let k = 0;
+        const show = () => {
+          rc.forEach((c, j) => { c.style.visibility = j < k ? "visible" : "hidden"; c.classList.toggle('sel', j === k - 1); });
+          yc.forEach((c, j) => c.classList.toggle('sel', j === k - 1));
+          cnt.textContent = k + " / 8";
+          if (k === 0) { det.innerHTML = t("R is empty. Start with Ana’s Age.", "R 还是空的。从 Ana 的年龄开始。"); return; }
+          const j = k - 1, r = Math.floor(j / 2), c = j % 2;
+          const v = Y[r][c], miss = v === "NA";
+          const col = c === 0 ? t("Age", "年龄") : t("Income", "收入");
+          det.innerHTML = names[r] + " · " + col + ": " + (miss
+            ? t("Y shows <strong>NA</strong>, so we write <strong>0</strong> in R.", "Y 里是 <strong>NA</strong>，所以在 R 里写 <strong>0</strong>。")
+            : t("Y shows <strong>" + v + "</strong>, a value, so we write <strong>1</strong> in R.", "Y 里是 <strong>" + v + "</strong>，有值，所以在 R 里写 <strong>1</strong>。"))
+            + (k === 8 ? " " + t("<strong>R is complete.</strong> It is a map of where Y is missing.", "<strong>R 填好了。</strong>它就是一张标出 Y 哪里缺失的地图。") : "");
+        };
+        extraHost.querySelector('.w3-prev').onclick = () => { k = Math.max(0, k - 1); show(); };
+        extraHost.querySelector('.w3-next').onclick = () => { k = Math.min(8, k + 1); show(); };
+        show();
+      },
+    },
+    {
+      badge: t("Step 5 · Yobs and Ymis", "第 5 步 · Yobs 与 Ymis"),
+      badgeTone: "teal",
+      title: t("R splits Y into the part we saw and the part we did not", "R 把 Y 分成我们看到的部分和没看到的部分"),
+      body:
+        t("Where R has a <strong>1</strong>, the value is in <strong>Yobs</strong> (observed). Where R has a <strong>0</strong>, the true value exists but is in <strong>Ymis</strong> (missing). Switch between the two.", "R 为 <strong>1</strong> 的地方，值属于 <strong>Yobs</strong>（已观测）；R 为 <strong>0</strong> 的地方，真实值存在，但属于 <strong>Ymis</strong>（缺失）。切换看看这两部分。"),
+      mount({ stageHost, extraHost, unlock }) {
+        const Y = [["34", "NA"], ["41", "3100"], ["NA", "2400"], ["52", "NA"]];
+        const names = ["Ana", "Ben", "Chen", "Dina"];
+        let h = "<div class='toggle-group w3-toggle'><button class='toggle-btn active' data-k='obs'>Yobs</button><button class='toggle-btn' data-k='mis'>Ymis</button></div><div class='w3-grid' style='grid-template-columns:auto repeat(2, minmax(0, 1fr));margin-top:8px;'><div class='h'></div><div class='h'>" + t("Age", "年龄") + "</div><div class='h'>" + t("Income", "收入") + "</div>";
+        for (let r = 0; r < 4; r++) {
+          h += "<div class='rl'>" + names[r] + "</div>";
+          for (let c = 0; c < 2; c++) h += "<div class='c' data-miss='" + (Y[r][c] === "NA" ? 1 : 0) + "' data-v='" + Y[r][c] + "'>" + Y[r][c] + "</div>";
+        }
+        h += "</div><div class='w3-cap'></div>";
+        stageHost.innerHTML = h;
+        extraHost.innerHTML = t("<div class='w3-cards c3'><div class='w3-card'><b>Y</b><span>The whole N × P table.</span></div><div class='w3-card'><b>Yobs</b><span>The part of Y we did observe.</span></div><div class='w3-card'><b>Ymis</b><span>The part that exists but was not observed.</span></div></div>", "<div class='w3-cards c3'><div class='w3-card'><b>Y</b><span>整张 N × P 表。</span></div><div class='w3-card'><b>Yobs</b><span>Y 中我们观测到的部分。</span></div><div class='w3-card'><b>Ymis</b><span>存在但没有被观测到的部分。</span></div></div>") + "<div class='recap-box' style='margin-top:8px;'>" + t("<strong>Yobs + Ymis = Y.</strong> R tells us which part each cell belongs to.", "<strong>Yobs + Ymis = Y。</strong>R 告诉我们每个格子属于哪一部分。") + "</div>";
+        const cells = [...stageHost.querySelectorAll('.w3-grid .c')];
+        const cap = stageHost.querySelector('.w3-cap');
+        const bs = [...stageHost.querySelectorAll('.toggle-btn')];
+        const show = (m) => {
+          bs.forEach((b) => b.classList.toggle('active', b.dataset.k === m));
+          cells.forEach((c) => {
+            const miss = c.dataset.miss === "1";
+            const inn = m === "obs" ? !miss : miss;
+            c.classList.toggle('dim', !inn);
+            c.classList.toggle('na', m === "obs" && miss);
+            c.classList.toggle('miss', m === "mis" && miss);
+            c.classList.toggle('hit', inn);
+            c.textContent = m === "mis" && miss ? "?" : c.dataset.v;
+          });
+          cap.innerHTML = m === "obs"
+            ? t("<strong>Yobs</strong>: the 5 values we saw (R = 1). The NA cells are not in Yobs.", "<strong>Yobs</strong>：我们看到的 5 个值（R = 1）。NA 格子不属于 Yobs。")
+            : t("<strong>Ymis</strong>: the 3 true values behind the NAs (R = 0). They exist, but we do not know them, shown as “?”.", "<strong>Ymis</strong>：NA 背后的 3 个真实值（R = 0）。它们存在，但我们不知道，用“?”表示。");
+        };
+        bs.forEach((b) => b.onclick = () => show(b.dataset.k));
+        show("obs");
+      },
+    },
+    {
+      badge: t("Step 6 · Missing Data Patterns", "第 6 步 · 缺失数据模式"),
       badgeTone: "teal",
       title: t("A pattern is one combination of observed and missing", "一种模式就是观测与缺失的一种组合"),
       body:
-        t("Each variable is either observed (1) or missing (0). Move the slider to add variables and watch how many patterns are possible.", "每个变量要么观测到（1），要么缺失（0）。拖动滑块增加变量，看可能有多少种模式。"),
+        t("Each row of R is one combination of 1s and 0s, called a <strong>pattern</strong>. Move the slider to add variables and watch how many patterns are possible.", "R 的每一行是 1 和 0 的一种组合，叫作一种<strong>模式 (pattern)</strong>。拖动滑块增加变量，看可能有多少种模式。"),
       mount({ stageHost, extraHost, unlock }) {
         stageHost.innerHTML = `<div class='w3-grid w3-pats'></div><div class='w3-cap w3-cnt'></div>`;
         extraHost.innerHTML = `<div class='w3-line'><span>P =</span><input type='range' min='1' max='4' step='1' value='2' class='w3-p'><strong class='w3-pv'>2</strong></div><div class='recap-box' style='margin-top:8px;'>${t("A <strong>missing data pattern</strong> (response pattern) is a unique combination of observed and missing items. With P variables there are <strong>2<sup>P</sup></strong> possible patterns. Not every possible pattern has to appear in a dataset.", "一个<strong>缺失数据模式</strong>（应答模式）是观测与缺失项目的一种独特组合。有 P 个变量时，共有 <strong>2<sup>P</sup></strong> 种可能的模式。并不是每种可能的模式都会出现在数据中。")}</div>`;
@@ -91,13 +176,13 @@ export function mountW2Missing(container, onComplete) {
       },
     },
     {
-      badge: t("Step 5 · Pattern Shapes", "第 5 步 · 模式的形状"),
+      badge: t("Step 7 · Pattern Shapes", "第 7 步 · 模式的形状"),
       badgeTone: "teal",
       title: t("Missing cells can form three shapes", "缺失的格子可以排成三种形状"),
       body:
-        t("Switch the shape and look at where the grey cells are.", "切换形状，看灰色格子在哪里。"),
+        t("Depending on where the NAs sit, they form different shapes. Switch the shape and look at the dashed NA cells.", "NA 所在的位置不同，会形成不同的形状。切换形状，看虚线框的 NA 格子。"),
       mount({ stageHost, extraHost, unlock }) {
-        stageHost.innerHTML = `<div class='w3-grid w3-shape'></div><div class='feedback-box ok w3-detail'></div>`;
+        stageHost.innerHTML = `<div class='w3-grid w3-shape'></div><div class='w3-legend'><span><i class='obs'></i>${t('observed', '观测到')}</span><span><i class='miss'></i>${t('missing (NA)', '缺失 (NA')}</span></div><div class='feedback-box ok w3-detail'></div>`;
         extraHost.innerHTML = `<div class='toggle-group w3-toggle'><button class='toggle-btn active' data-k='uni'>${t("Univariate", "Univariate 单变量")}</button><button class='toggle-btn' data-k='mono'>${t("Monotone", "Monotone 单调")}</button><button class='toggle-btn' data-k='arb'>${t("Arbitrary", "Arbitrary 任意")}</button></div>`;
         const G = {
           uni: [[1,1,1,1],[1,1,1,1],[1,1,1,0],[1,1,1,0],[1,1,1,0]],
@@ -113,7 +198,7 @@ export function mountW2Missing(container, onComplete) {
         const det = stageHost.querySelector('.w3-detail');
         const show = (k) => {
           box.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
-          box.innerHTML = ['X1','X2','X3','Y'].map((n) => '<div class="h">' + n + '</div>').join('') + G[k].flat().map((v) => '<div class="c' + (v ? '"' : ' miss"') + '>' + (v ? '' : 'NA') + '</div>').join('');
+          box.innerHTML = ['X1','X2','X3','Y'].map((n) => '<div class="h">' + n + '</div>').join('') + G[k].flat().map((v) => '<div class="c' + (v ? ' obs"' : ' miss"') + '>' + (v ? '\u2713' : 'NA') + '</div>').join('');
           det.innerHTML = D[k];
         };
         const bs = [...extraHost.querySelectorAll('.toggle-btn')];
@@ -122,11 +207,11 @@ export function mountW2Missing(container, onComplete) {
       },
     },
     {
-      badge: t("Step 6 · Nonresponse Rates", "第 6 步 · 未应答率"),
+      badge: t("Step 8 · Nonresponse Rates", "第 8 步 · 未应答率"),
       badgeTone: "teal",
       title: t("How much is missing? It depends on what you count", "缺了多少？取决于你数的是什么"),
       body:
-        t("One overall percentage cannot say how much usable data is left, because the denominator can change. There are five <strong>nonresponse rates</strong>. Tap one.", "一个总的百分比说不清还剩多少可用数据，因为分母可以不同。共有五种<strong>未应答率</strong>。点一个看看。"),
+        t("Knowing the shapes, the next question is <strong>how much</strong> is missing. One overall percentage cannot say how much usable data is left, because the denominator can change. There are five <strong>nonresponse rates</strong>. Tap one.", "知道了形状，下一个问题是缺了<strong>多少</strong>。一个总的百分比说不清还剩多少可用数据，因为分母可以不同。共有五种<strong>未应答率</strong>。点一个看看。"),
       mount({ stageHost, extraHost, unlock }) {
         stageHost.innerHTML = `${t("<div class='w3-cards c2'><div class='w3-card btn'><b>Percent missing</b></div><div class='w3-card btn'><b>Attrition rate</b></div><div class='w3-card btn'><b>Complete cases</b></div><div class='w3-card btn'><b>Covariance coverage</b></div><div class='w3-card btn'><b>FMI</b></div></div>", "<div class='w3-cards c2'><div class='w3-card btn'><b>缺失百分比</b></div><div class='w3-card btn'><b>流失率</b></div><div class='w3-card btn'><b>完整个案</b></div><div class='w3-card btn'><b>协方差覆盖率</b></div><div class='w3-card btn'><b>FMI 缺失信息比例</b></div></div>")}<div class='feedback-box ok w3-detail'></div>`;
         extraHost.innerHTML = `<div class='formula-box' style='margin-top:8px;'>${t("The next steps compute the first four on small grids.", "接下来几步会在小格子上算出前四种。")}</div>`;
@@ -145,11 +230,11 @@ export function mountW2Missing(container, onComplete) {
       },
     },
     {
-      badge: t("Step 7 · Percent Missing", "第 7 步 · 缺失百分比"),
+      badge: t("Step 9 · Percent Missing", "第 9 步 · 缺失百分比"),
       badgeTone: "teal",
       title: t("Percent missing is counted per variable", "缺失百分比要按每个变量来算"),
       body:
-        t("This tiny dataset has 10 people and 3 variables. Tap a column header to count its missing cells.", "这个小数据集有 10 个人、3 个变量。点一个列名，数一数它的缺失格子。"),
+        t("Start with the simplest rate. This tiny dataset has 10 people and 3 variables. Tap a column header to count its missing cells.", "先看最简单的一种比率。这个小数据集有 10 个人、3 个变量。点一个列名，数一数它的缺失格子。"),
       mount({ stageHost, extraHost, unlock }) {
         stageHost.innerHTML = `${t("<div class='w3-grid' style='grid-template-columns:repeat(3, minmax(0, 1fr))'><div class='h'>A</div><div class='h'>B</div><div class='h'>C</div><div class='c' data-r='0' data-c='0'>1</div><div class='c na' data-r='0' data-c='1'>NA</div><div class='c' data-r='0' data-c='2'>1</div><div class='c' data-r='1' data-c='0'>1</div><div class='c' data-r='1' data-c='1'>1</div><div class='c' data-r='1' data-c='2'>1</div><div class='c na' data-r='2' data-c='0'>NA</div><div class='c' data-r='2' data-c='1'>1</div><div class='c' data-r='2' data-c='2'>1</div><div class='c' data-r='3' data-c='0'>1</div><div class='c na' data-r='3' data-c='1'>NA</div><div class='c' data-r='3' data-c='2'>1</div><div class='c' data-r='4' data-c='0'>1</div><div class='c' data-r='4' data-c='1'>1</div><div class='c na' data-r='4' data-c='2'>NA</div><div class='c' data-r='5' data-c='0'>1</div><div class='c' data-r='5' data-c='1'>1</div><div class='c' data-r='5' data-c='2'>1</div><div class='c na' data-r='6' data-c='0'>NA</div><div class='c' data-r='6' data-c='1'>1</div><div class='c' data-r='6' data-c='2'>1</div><div class='c' data-r='7' data-c='0'>1</div><div class='c na' data-r='7' data-c='1'>NA</div><div class='c' data-r='7' data-c='2'>1</div><div class='c' data-r='8' data-c='0'>1</div><div class='c' data-r='8' data-c='1'>1</div><div class='c' data-r='8' data-c='2'>1</div><div class='c' data-r='9' data-c='0'>1</div><div class='c' data-r='9' data-c='1'>1</div><div class='c na' data-r='9' data-c='2'>NA</div></div>", "<div class='w3-grid' style='grid-template-columns:repeat(3, minmax(0, 1fr))'><div class='h'>A</div><div class='h'>B</div><div class='h'>C</div><div class='c' data-r='0' data-c='0'>1</div><div class='c na' data-r='0' data-c='1'>NA</div><div class='c' data-r='0' data-c='2'>1</div><div class='c' data-r='1' data-c='0'>1</div><div class='c' data-r='1' data-c='1'>1</div><div class='c' data-r='1' data-c='2'>1</div><div class='c na' data-r='2' data-c='0'>NA</div><div class='c' data-r='2' data-c='1'>1</div><div class='c' data-r='2' data-c='2'>1</div><div class='c' data-r='3' data-c='0'>1</div><div class='c na' data-r='3' data-c='1'>NA</div><div class='c' data-r='3' data-c='2'>1</div><div class='c' data-r='4' data-c='0'>1</div><div class='c' data-r='4' data-c='1'>1</div><div class='c na' data-r='4' data-c='2'>NA</div><div class='c' data-r='5' data-c='0'>1</div><div class='c' data-r='5' data-c='1'>1</div><div class='c' data-r='5' data-c='2'>1</div><div class='c na' data-r='6' data-c='0'>NA</div><div class='c' data-r='6' data-c='1'>1</div><div class='c' data-r='6' data-c='2'>1</div><div class='c' data-r='7' data-c='0'>1</div><div class='c na' data-r='7' data-c='1'>NA</div><div class='c' data-r='7' data-c='2'>1</div><div class='c' data-r='8' data-c='0'>1</div><div class='c' data-r='8' data-c='1'>1</div><div class='c' data-r='8' data-c='2'>1</div><div class='c' data-r='9' data-c='0'>1</div><div class='c' data-r='9' data-c='1'>1</div><div class='c na' data-r='9' data-c='2'>NA</div></div>")}<div class='w3-cap'></div>`;
         extraHost.innerHTML = `${t("<div class='w2-tblwrap'><table class='w2-tbl left'><thead><tr><th>Lab data bfiOE, 564 rows</th><th>Calculation</th><th>Result</th></tr></thead><tbody><tr><td>O1 missing</td><td>22 / 564</td><td>0.039 → <strong>3.9%</strong></td></tr><tr><td>E1 observed</td><td>564 − 23 missing</td><td><strong>541</strong></td></tr></tbody></table></div>", "<div class='w2-tblwrap'><table class='w2-tbl left'><thead><tr><th>实验数据 bfiOE，564 行</th><th>计算</th><th>结果</th></tr></thead><tbody><tr><td>O1 缺失</td><td>22 / 564</td><td>0.039 → <strong>3.9%</strong></td></tr><tr><td>E1 观测到</td><td>564 − 23 个缺失</td><td><strong>541</strong></td></tr></tbody></table></div>")}<div class='formula-box' style='margin-top:8px;'>${t("In R: <code>colMeans(is.na(data)) * 100</code> gives the percent missing per variable, and <code>colSums(!is.na(data))</code> the number observed. R treats TRUE as 1, so the mean of <code>is.na()</code> is the proportion missing.", "在 R 中：<code>colMeans(is.na(data)) * 100</code> 给出每个变量的缺失百分比，<code>colSums(!is.na(data))</code> 给出观测值个数。R 把 TRUE 当作 1，所以 <code>is.na()</code> 的均值就是缺失比例。")}</div>`;
@@ -168,7 +253,7 @@ export function mountW2Missing(container, onComplete) {
       },
     },
     {
-      badge: t("Step 8 · Attrition Rate", "第 8 步 · 流失率"),
+      badge: t("Step 10 · Attrition Rate", "第 10 步 · 流失率"),
       badgeTone: "teal",
       title: t("Attrition: who dropped out since the previous wave?", "流失：与上一波相比，谁退出了？"),
       body:
@@ -193,11 +278,11 @@ export function mountW2Missing(container, onComplete) {
       },
     },
     {
-      badge: t("Step 9 · Complete Cases", "第 9 步 · 完整个案"),
+      badge: t("Step 11 · Complete Cases", "第 11 步 · 完整个案"),
       badgeTone: "teal",
       title: t("Why the complete-case proportion is nearly useless", "为什么完整个案比例几乎没有用处"),
       body:
-        t("In both views every column has one grey cell, so every variable is 10% missing. Switch views and look at the green rows: those are the complete cases.", "两种情况里，每一列都有一个灰格，所以每个变量都缺失 10%。切换一下，看绿色的行：那些就是完整个案。"),
+        t("If people drop out or skip items, how many fully observed rows are left? In both views every column has one NA cell, so every variable is 10% missing. Switch views and look at the green rows: those are the complete cases.", "有人退出或跳过题目时，还剩多少行是完整观测的？两种情况里，每一列都有一个 NA 格，所以每个变量都缺失 10%。切换一下，看绿色的行：那些就是完整个案。"),
       mount({ stageHost, extraHost, unlock }) {
         stageHost.innerHTML = `<div class='w3-cc'></div><div class='feedback-box ok w3-detail'></div>`;
         extraHost.innerHTML = `<div class='toggle-group w3-toggle'><button class='toggle-btn active' data-k='spread'>${t("Missing spread out", "缺失分散")}</button><button class='toggle-btn' data-k='block'>${t("Same row missing", "同一行缺失")}</button></div><div class='recap-box' style='margin-top:8px;'>${t("The same per-variable missing rate gives very different complete-case proportions. And the complete-case proportion says nothing about the <strong>pairs</strong> of variables you actually use, so covariance coverage is more informative.", "相同的单变量缺失率，会给出差别很大的完整个案比例。而且完整个案比例不能说明你实际使用的变量<strong>对</strong>的情况，所以协方差覆盖率更有信息量。")}</div>`;
@@ -219,11 +304,11 @@ export function mountW2Missing(container, onComplete) {
       },
     },
     {
-      badge: t("Step 10 · Covariance Coverage", "第 10 步 · 协方差覆盖率"),
+      badge: t("Step 12 · Covariance Coverage", "第 12 步 · 协方差覆盖率"),
       badgeTone: "teal",
       title: t("Covariance coverage: how often are two variables both observed?", "协方差覆盖率：两个变量同时有值的情况占几成？"),
       body:
-        t("Tap two column headers to choose a pair. Rows where <strong>both</strong> are observed turn green.", "点两个列名，选一对变量。<strong>两个都</strong>观测到的行会变绿。"),
+        t("A row is complete only if <em>every</em> variable is observed, so complete cases can be rare. Many analyses only need <strong>two</strong> variables at a time. Tap two column headers to choose a pair; rows where <strong>both</strong> are observed turn green.", "一行要<strong>每个</strong>变量都有值才算完整，所以完整个案可能很少。很多分析一次只需要<strong>两个</strong>变量。点两个列名，选一对变量；<strong>两个都</strong>观测到的行会变绿。"),
       mount({ stageHost, extraHost, unlock }) {
         stageHost.innerHTML = `${t("<div class='w3-grid' style='grid-template-columns:22px repeat(3, minmax(0, 1fr))'><div class='h'></div><div class='h'>X</div><div class='h'>Y</div><div class='h'>Z</div><div class='rl'>1</div><div class='c' data-r='0' data-c='0'>12</div><div class='c' data-r='0' data-c='1'>5</div><div class='c' data-r='0' data-c='2'>8</div><div class='rl'>2</div><div class='c' data-r='1' data-c='0'>15</div><div class='c' data-r='1' data-c='1'>7</div><div class='c na' data-r='1' data-c='2'>NA</div><div class='rl'>3</div><div class='c' data-r='2' data-c='0'>9</div><div class='c na' data-r='2' data-c='1'>NA</div><div class='c' data-r='2' data-c='2'>6</div><div class='rl'>4</div><div class='c na' data-r='3' data-c='0'>NA</div><div class='c' data-r='3' data-c='1'>4</div><div class='c' data-r='3' data-c='2'>11</div></div>", "<div class='w3-grid' style='grid-template-columns:22px repeat(3, minmax(0, 1fr))'><div class='h'></div><div class='h'>X</div><div class='h'>Y</div><div class='h'>Z</div><div class='rl'>1</div><div class='c' data-r='0' data-c='0'>12</div><div class='c' data-r='0' data-c='1'>5</div><div class='c' data-r='0' data-c='2'>8</div><div class='rl'>2</div><div class='c' data-r='1' data-c='0'>15</div><div class='c' data-r='1' data-c='1'>7</div><div class='c na' data-r='1' data-c='2'>NA</div><div class='rl'>3</div><div class='c' data-r='2' data-c='0'>9</div><div class='c na' data-r='2' data-c='1'>NA</div><div class='c' data-r='2' data-c='2'>6</div><div class='rl'>4</div><div class='c na' data-r='3' data-c='0'>NA</div><div class='c' data-r='3' data-c='1'>4</div><div class='c' data-r='3' data-c='2'>11</div></div>")}<div class='w3-cap'></div>`;
         extraHost.innerHTML = `<div class='recap-box' style='margin-top:8px;'>${t("Coverage(X, Z) = rows with both observed ÷ all rows. A missing value in another column, such as Y, does not matter.", "覆盖率(X, Z) = 两者都观测到的行数 ÷ 总行数。其他列（例如 Y）是否缺失并不影响。")}</div>`;
@@ -259,11 +344,11 @@ export function mountW2Missing(container, onComplete) {
       },
     },
     {
-      badge: t("Step 11 · Coverage by Pattern", "第 11 步 · 按模式算覆盖率"),
+      badge: t("Step 13 · Coverage by Pattern", "第 13 步 · 按模式算覆盖率"),
       badgeTone: "teal",
       title: t("10 people in two patterns: coverage for each pair", "10 人分成两种模式：每一对的覆盖率"),
       body:
-        t("5 people have the first pattern and 5 have the second. Choose a pair; the groups that have both variables are highlighted.", "5 人属于第一种模式，5 人属于第二种。选一对变量；两者都有的组会被标出。"),
+        t("Coverage can also be computed from the patterns instead of the raw rows. 5 people have the first pattern and 5 have the second. Choose a pair; the groups that have both variables are highlighted.", "覆盖率也可以不看原始行，而从模式来算。5 人属于第一种模式，5 人属于第二种。选一对变量；两者都有的组会被标出。"),
       mount({ stageHost, extraHost, unlock }) {
         stageHost.innerHTML = `${t("<div class='w3-grid' style='grid-template-columns:repeat(5, minmax(0, 1fr))'><div class='h'>People</div><div class='h'>W</div><div class='h'>X</div><div class='h'>Y</div><div class='h'>Z</div><div class='c' data-r='0' data-c='0'>5</div><div class='c' data-r='0' data-c='1'>w</div><div class='c miss' data-r='0' data-c='2'>–</div><div class='c' data-r='0' data-c='3'>y</div><div class='c na' data-r='0' data-c='4'>NA</div><div class='c' data-r='1' data-c='0'>5</div><div class='c' data-r='1' data-c='1'>w</div><div class='c na' data-r='1' data-c='2'>NA</div><div class='c' data-r='1' data-c='3'>y</div><div class='c' data-r='1' data-c='4'>z</div></div>", "<div class='w3-grid' style='grid-template-columns:repeat(5, minmax(0, 1fr))'><div class='h'>人数</div><div class='h'>W</div><div class='h'>X</div><div class='h'>Y</div><div class='h'>Z</div><div class='c' data-r='0' data-c='0'>5</div><div class='c' data-r='0' data-c='1'>w</div><div class='c miss' data-r='0' data-c='2'>–</div><div class='c' data-r='0' data-c='3'>y</div><div class='c na' data-r='0' data-c='4'>NA</div><div class='c' data-r='1' data-c='0'>5</div><div class='c' data-r='1' data-c='1'>w</div><div class='c na' data-r='1' data-c='2'>NA</div><div class='c' data-r='1' data-c='3'>y</div><div class='c' data-r='1' data-c='4'>z</div></div>")}<div class='w3-cap'></div>`;
         extraHost.innerHTML = `${t("<div class='w3-chips'><span class='w3-chip'>cov(X, Y)</span><span class='w3-chip'>cov(W, Y)</span><span class='w3-chip'>cov(X, Z)</span></div>", "<div class='w3-chips'><span class='w3-chip'>cov(X, Y)</span><span class='w3-chip'>cov(W, Y)</span><span class='w3-chip'>cov(X, Z)</span></div>")}<div class='formula-box' style='margin-top:8px;'>${t("<code>md.pairs(data)$rr / nrow(data)</code> gives the coverage matrix. Its diagonal is each variable’s proportion observed. It is symmetric, so count each pair once, below (or above) the diagonal, and count <strong>pairs</strong> even if two pairs share a value.", "<code>md.pairs(data)$rr / nrow(data)</code> 给出覆盖率矩阵。对角线是每个变量的观测比例。矩阵对称，所以每一对只数一次，看对角线下方（或上方）；要数的是<strong>变量对</strong>，即使两对的值相同也分别计数。")}</div><div class='formula-box' style='margin-top:8px;'>${t("<code>$rr</code> counts cases where both are observed (r = response). The other matrices are <code>$rm</code>, <code>$mr</code> and <code>$mm</code> (m = missing).", "<code>$rr</code> 数的是两者都观测到的个案（r = response，应答）。另外的矩阵是 <code>$rm</code>、<code>$mr</code> 和 <code>$mm</code>（m = missing，缺失）。")}</div>`;
@@ -287,11 +372,11 @@ export function mountW2Missing(container, onComplete) {
       },
     },
     {
-      badge: t("Step 12 · FMI", "第 12 步 · FMI 缺失信息比例"),
+      badge: t("Step 14 · FMI", "第 14 步 · FMI 缺失信息比例"),
       badgeTone: "teal",
       title: t("FMI: how much of an estimate’s uncertainty comes from missing data", "FMI：一个估计的不确定性中，有多少来自缺失数据"),
       body:
-        t("The bar splits the uncertainty of <strong>one estimated parameter</strong>, such as a mean. Move the slider.", "这根条把<strong>某一个估计参数</strong>（例如均值）的不确定性分成两部分。拖动滑块。"),
+        t("Beyond counting gaps, we can ask how much uncertainty the missing data add. The bar splits the uncertainty of <strong>one estimated parameter</strong>, such as a mean. Move the slider.", "除了数缺失，还可以问缺失数据增加了多少不确定性。这根条把某一个估计参数（例如均值）的不确定性分成两部分。拖动滑块。"),
       mount({ stageHost, extraHost, unlock }) {
         stageHost.innerHTML = `<div style='display:flex;height:26px;border-radius:8px;overflow:hidden;margin-top:6px;'><div class='w3-fmi' style='background:#E8590C;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;'></div><div style='flex:1;background:#4C6EF5;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;'>${t("from the observed data", "来自已观测数据")}</div></div><div class='w3-cap'></div>`;
         extraHost.innerHTML = `<div class='w3-line'><span>FMI</span><input type='range' min='0' max='100' step='5' value='25' class='w3-f'></div>${t("<div class='w3-cards c2'><div class='w3-card'><b>Belongs to a parameter</b><span>Not to an incomplete variable.</span></div><div class='w3-card'><b>Only after treatment</b><span>Computed after the missing data are treated.</span></div><div class='w3-card'><b>Most important diagnostic</b><span>Shows how much missing data and their treatment influenced the estimates.</span></div><div class='w3-card'><b>Chapter 4</b><span>Explained further with multiple imputation.</span></div></div>", "<div class='w3-cards c2'><div class='w3-card'><b>属于某个参数</b><span>不属于某个不完整的变量。</span></div><div class='w3-card'><b>处理后才能算</b><span>在处理缺失数据之后才能计算。</span></div><div class='w3-card'><b>最重要的诊断量</b><span>显示缺失数据及其处理对估计的影响有多大。</span></div><div class='w3-card'><b>第 4 章</b><span>会结合多重插补进一步讲解。</span></div></div>")}`;
@@ -303,11 +388,11 @@ export function mountW2Missing(container, onComplete) {
       },
     },
     {
-      badge: t("Step 13 · Reading md.pattern()", "第 13 步 · 读懂 md.pattern()"),
+      badge: t("Step 15 · Reading md.pattern()", "第 15 步 · 读懂 md.pattern()"),
       badgeTone: "teal",
       title: t("md.pattern(): each row is a pattern, not a person", "md.pattern()：每一行是一种模式，不是一个人"),
       body:
-        t("For large datasets, R summarizes missing patterns with <code>md.pattern(data)</code>. Tap a part of the output to see what it means.", "对大数据集，R 用 <code>md.pattern(data)</code> 汇总缺失模式。点输出的某个部分，看它是什么意思。"),
+        t("For real datasets, the software R summarizes missing patterns with <code>md.pattern(data)</code>. Tap a part of the output to see what it means.", "对真实数据集，统计软件 R 用 md.pattern(data) 汇总缺失模式。点输出的某个部分，看它是什么意思。"),
       mount({ stageHost, extraHost, unlock }) {
         stageHost.innerHTML = `<div class='r-output'><div class='r-dim'>&gt; mice::md.pattern(data)</div><table><thead><tr><th class='mp' data-p='L'>${t("Count", "人数")}</th><th>A1</th><th>C1</th><th>N1</th><th>E1</th><th class='mp' data-p='R'>${t("# Missing", "缺几列")}</th></tr></thead><tbody><tr data-p='top'><td class='mp' data-p='L'>420</td><td>1</td><td>1</td><td>1</td><td>1</td><td class='mp' data-p='R'>0</td></tr><tr><td class='mp' data-p='L'>38</td><td>1</td><td>1</td><td>1</td><td>0</td><td class='mp' data-p='R'>1</td></tr><tr><td class='mp' data-p='L'>22</td><td>1</td><td>1</td><td>0</td><td>1</td><td class='mp' data-p='R'>1</td></tr><tr><td class='mp' data-p='L'>4</td><td>1</td><td>1</td><td>0</td><td>0</td><td class='mp' data-p='R'>2</td></tr></tbody></table></div><div class='feedback-box ok w3-detail'></div>`;
         extraHost.innerHTML = `${t("<div class='w3-chips'><span class='w3-chip mp L'>Left column</span><span class='w3-chip mp M'>Middle 1 / 0</span><span class='w3-chip mp R'>Right column</span><span class='w3-chip mp top'>Top row</span></div>", "<div class='w3-chips'><span class='w3-chip mp L'>最左列</span><span class='w3-chip mp M'>中间 1 / 0</span><span class='w3-chip mp R'>最右列</span><span class='w3-chip mp top'>第一行</span></div>")}<div class='recap-box' style='margin-top:8px;'>${t("The left counts add up to the sample size: <strong>N = 420 + 38 + 22 + 4 = 484</strong>.", "最左列的人数加起来就是样本量：<strong>N = 420 + 38 + 22 + 4 = 484</strong>。")}</div>`;
@@ -330,11 +415,11 @@ export function mountW2Missing(container, onComplete) {
       },
     },
     {
-      badge: t("Step 14 · The Totals Row", "第 14 步 · 合计行"),
+      badge: t("Step 16 · The Totals Row", "第 16 步 · 合计行"),
       badgeTone: "teal",
       title: t("15 people, 3 patterns, and a totals row at the bottom", "15 人、3 种模式，底部还有一行合计"),
       body:
-        t("People 1–10 answered everything, 11–13 are missing only C, and 14–15 are missing A and C. The output adds a <strong>last row</strong>. Tap a chip.", "第 1–10 人全部作答，第 11–13 人只缺 C，第 14–15 人缺 A 和 C。输出在底部加了<strong>最后一行</strong>。点一个标签。"),
+        t("The same output has one more row to read. People 1–10 answered everything, 11–13 are missing only C, and 14–15 are missing A and C. The output adds a <strong>last row</strong>. Tap a chip.", "同一个输出还有一行要读。第 1–10 人全部作答，第 11–13 人只缺 C，第 14–15 人缺 A 和 C。输出在底部加了<strong>最后一行</strong>。点一个标签。"),
       mount({ stageHost, extraHost, unlock }) {
         stageHost.innerHTML = `<div class='r-output'><table><thead><tr><th>${t("Count (left)", "人数（左）")}</th><th>A</th><th>B</th><th>C</th><th>${t("# Missing", "缺几个")}</th></tr></thead><tbody><tr><td>10</td><td>1</td><td>1</td><td>1</td><td>0</td></tr><tr><td>3</td><td>1</td><td>1</td><td>0</td><td>1</td></tr><tr><td>2</td><td>0</td><td>1</td><td>0</td><td>2</td></tr><tr class='tot' style='border-top:1.5px solid #8B949E;'><td></td><td>2</td><td>0</td><td>5</td><td>7</td></tr></tbody></table></div><div class='feedback-box ok w3-detail'></div>`;
         extraHost.innerHTML = `${t("<div class='w3-chips'><span class='w3-chip'>Last row</span><span class='w3-chip'>Distinct patterns</span><span class='w3-chip'>Patterns with one missing</span><span class='w3-chip'>People affected</span></div>", "<div class='w3-chips'><span class='w3-chip'>最后一行</span><span class='w3-chip'>不同模式数</span><span class='w3-chip'>只缺一个的模式</span><span class='w3-chip'>涉及的人数</span></div>")}`;
@@ -357,61 +442,81 @@ export function mountW2Missing(container, onComplete) {
       },
     },
     {
-      badge: t("Step 15 · Three Mechanisms", "第 15 步 · 三种机制"),
+      badge: t("Step 17 · Three Mechanisms", "第 17 步 · 三种机制"),
       badgeTone: "coral",
-      title: t("Why are values missing? Ask what missingness depends on", "为什么会缺失？问问缺失取决于什么"),
+      title: t("Why is Income missing? The same 6 people, three different causes", "收入为什么缺失？同样 6 个人，三种不同的原因"),
       body:
-        t("Switch the mechanism and see who gets <strong>NA</strong> in Income. The key question: <strong>what does the probability of missingness depend on?</strong>", "切换机制，看谁的收入变成 <strong>NA</strong>。关键问题：<strong>缺失的概率取决于什么？</strong>"),
+        t("We know <em>where</em> values are missing (R). Now ask <em>why</em>: <strong>what does the chance of missingness depend on?</strong> Switch the mechanism. Orange marks what drives the missingness; red marks the NA.", "我们知道值<strong>在哪里</strong>缺失（R）。现在问<strong>为什么</strong>：<strong>缺失的概率取决于什么？</strong>切换机制。橙色标出导致缺失的原因，红色标出 NA。"),
       mount({ stageHost, extraHost, unlock }) {
-        stageHost.innerHTML = `<div class='w3-mech'></div><div class='feedback-box ok w3-detail'></div>`;
-        extraHost.innerHTML = `<div class='toggle-group w3-toggle'><button class='toggle-btn active' data-k='mcar'>${t("MCAR", "MCAR")}</button><button class='toggle-btn' data-k='mar'>${t("MAR", "MAR")}</button><button class='toggle-btn' data-k='mnar'>${t("MNAR", "MNAR")}</button></div><button class='btn btn-secondary btn-sm w3-peek' style='width:100%;margin-top:8px;'></button>`;
+        stageHost.innerHTML = `<div class='w3-mech'></div><div class='w3-dep'></div><div class='feedback-box ok w3-detail'></div>`;
+        extraHost.innerHTML = `<div class='toggle-group w3-toggle'><button class='toggle-btn active' data-k='mcar'>MCAR</button><button class='toggle-btn' data-k='mar'>MAR</button><button class='toggle-btn' data-k='mnar'>MNAR</button></div><button class='btn btn-secondary btn-sm w3-peek' style='width:100%;margin-top:8px;'></button>`;
         const ROWS = [['S1', 21, 2200, 0, 0, 0], ['S2', 24, 2800, 1, 0, 0], ['S3', 35, 4500, 0, 0, 0], ['S4', 52, 5200, 0, 1, 0], ['S5', 58, 8900, 0, 1, 1], ['S6', 61, 9600, 1, 1, 1]];
         const IDX = { mcar: 3, mar: 4, mnar: 5 };
+        const ORANGE = 'background:rgba(232,89,12,0.16);';
         const D = {
-          mcar: t("<strong>MCAR</strong> (Missing Completely At Random): missingness is pure chance, e.g. coffee spilled on surveys. It depends on nothing: not age, not income.<br>P(R | Ymis, Yobs) = P(R)", "<strong>MCAR</strong>（完全随机缺失）：缺失纯属偶然，例如问卷被泼了咖啡。它与任何东西都无关：与年龄无关，与收入也无关。<br>P(R | Ymis, Yobs) = P(R)"),
-          mar: t("<strong>MAR</strong> (Missing At Random): missingness depends on <strong>other observed variables</strong>. Here people over 50 skip more often, but within an age group high and low earners skip equally. Despite its name, MAR is not pure chance.<br>P(R | Ymis, Yobs) = P(R | Yobs)", "<strong>MAR</strong>（随机缺失）：缺失取决于<strong>已观测到的其他变量</strong>。这里 50 岁以上的人更常跳过，但同一年龄组里高收入和低收入的人跳过的比例相同。虽然名字里有 Random，MAR 并不是纯偶然。<br>P(R | Ymis, Yobs) = P(R | Yobs)"),
-          mnar: t("<strong>MNAR</strong> (Missing Not At Random): missingness depends on the <strong>unobserved missing value itself</strong>, e.g. high earners refuse to report income.<br>P(R | Ymis, Yobs) ≠ P(R | Yobs)", "<strong>MNAR</strong>（非随机缺失）：缺失取决于<strong>未观测到的缺失值本身</strong>，例如收入高的人不愿报告收入。<br>P(R | Ymis, Yobs) ≠ P(R | Yobs)"),
+          mcar: t("<strong>MCAR · depends on nothing.</strong> The NAs are pure chance (S2 and S6), like coffee spilled on two surveys. Age and income play no role.<br><span style='font-family:var(--font-mono)'>P(R | Ymis, Yobs) = P(R)</span>", "<strong>MCAR · 与任何东西都无关。</strong>NA 纯属偶然（S2 和 S6），就像两份问卷被泼了咖啡。年龄和收入都不起作用。<br><span style='font-family:var(--font-mono)'>P(R | Ymis, Yobs) = P(R)</span>"),
+          mar: t("<strong>MAR · depends on an observed variable.</strong> Everyone over 50 (S4, S5, S6) has Income missing. Age is observed for all, so the cause is visible. Within an age group, high and low earners skip equally. Despite its name, MAR is not pure chance.<br><span style='font-family:var(--font-mono)'>P(R | Ymis, Yobs) = P(R | Yobs)</span>", "<strong>MAR · 取决于已观测到的变量。</strong>50 岁以上的人（S4、S5、S6）收入都缺失。年龄每个人都观测到了，所以原因看得见。同一年龄组里，高收入和低收入的人跳过的比例相同。虽然名字里有 Random，MAR 并不是纯偶然。<br><span style='font-family:var(--font-mono)'>P(R | Ymis, Yobs) = P(R | Yobs)</span>"),
+          mnar: t("<strong>MNAR · depends on the missing value itself.</strong> Only the two highest earners (S5, S6) refuse to report income. Their income is exactly what is missing, so the cause is hidden. Press “Peek” to see it.<br><span style='font-family:var(--font-mono)'>P(R | Ymis, Yobs) ≠ P(R | Yobs)</span>", "<strong>MNAR · 取决于缺失值本身。</strong>只有收入最高的两人（S5、S6）拒绝报告收入。他们的收入恰恰就是缺失的东西，所以原因被藏起来了。点“偷看”就能看到。<br><span style='font-family:var(--font-mono)'>P(R | Ymis, Yobs) ≠ P(R | Yobs)</span>"),
+        };
+        const DEP = {
+          mcar: t("<span style='opacity:.55'>nothing</span> &nbsp;✗&nbsp;→&nbsp; <strong style='color:#E03131'>Income missing?</strong>", "<span style='opacity:.55'>没有任何东西</span> &nbsp;✗&nbsp;→&nbsp; <strong style='color:#E03131'>收入缺失？</strong>"),
+          mar: t("<strong style='color:#D9480F'>Age (observed)</strong> &nbsp;→&nbsp; <strong style='color:#E03131'>Income missing?</strong>", "<strong style='color:#D9480F'>年龄（已观测）</strong> &nbsp;→&nbsp; <strong style='color:#E03131'>收入缺失？</strong>"),
+          mnar: t("<strong style='color:#D9480F'>Income itself (the missing value)</strong> &nbsp;→&nbsp; <strong style='color:#E03131'>Income missing?</strong>", "<strong style='color:#D9480F'>收入本身（缺失的那个值）</strong> &nbsp;→&nbsp; <strong style='color:#E03131'>收入缺失？</strong>"),
         };
         let mech = 'mcar', peek = false;
         const box = stageHost.querySelector('.w3-mech');
+        const dep = stageHost.querySelector('.w3-dep');
         const det = stageHost.querySelector('.w3-detail');
         const pk = extraHost.querySelector('.w3-peek');
         const draw = () => {
-          let h = '<table style=width:100%;border-collapse:collapse;font-size:13px;font-family:var(--font-mono)><thead><tr style=border-bottom:1px solid var(--border);color:var(--text-subtle)><th style=text-align:left;padding:5px>' + t("Person", "受访者") + '</th><th style=text-align:right;padding:5px>' + t("Age (observed)", "年龄（已观测）") + '</th><th style=text-align:right;padding:5px>' + t("Income (€)", "收入 (€)") + '</th></tr></thead><tbody>';
-          ROWS.forEach((r) => { const na = r[IDX[mech]]; const cell = na ? (peek ? '<span style=color:#E03131>NA</span> <span style=color:var(--text-subtle)>(' + t("true ", "实为 ") + '€' + r[2] + ')</span>' : '<span style=color:#E03131;font-weight:700>NA</span>') : '€' + r[2]; h += '<tr><td style=padding:4px 5px>' + r[0] + '</td><td style=text-align:right;padding:4px 5px>' + r[1] + '</td><td style=text-align:right;padding:4px 5px>' + cell + '</td></tr>'; });
+          const td = 'padding:4px 6px;text-align:right;';
+          let h = '<table style="width:100%;border-collapse:collapse;font-size:13px;font-family:var(--font-mono)"><thead><tr style="border-bottom:1px solid var(--border);color:var(--text-subtle)"><th style="text-align:left;padding:5px">' + t("Person", "受访者") + '</th><th style="' + td + (mech === 'mar' ? ORANGE : '') + '">' + t("Age (observed)", "年龄（已观测）") + '</th><th style="' + td + '">' + t("Income (€)", "收入 (€)") + '</th><th style="' + td + '">R</th></tr></thead><tbody>';
+          ROWS.forEach((r) => {
+            const na = r[IDX[mech]];
+            const ageHot = mech === 'mar' && r[1] > 50;
+            const incHot = mech === 'mnar' && na;
+            let cell;
+            if (!na) cell = '€' + r[2];
+            else if (mech === 'mnar') cell = peek ? '<span style="color:#E03131">NA</span> <span style="color:#D9480F;font-weight:700">(' + t("true ", "实为 ") + '€' + r[2] + ')</span>' : '<span style="color:#E03131;font-weight:700">NA</span> <span style="color:var(--text-subtle)">(?</span><span style="color:var(--text-subtle)">)</span>';
+            else cell = peek ? '<span style="color:#E03131">NA</span> <span style="color:var(--text-subtle)">(' + t("true ", "实为 ") + '€' + r[2] + ')</span>' : '<span style="color:#E03131;font-weight:700">NA</span>';
+            h += '<tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 6px">' + r[0] + '</td><td style="' + td + (ageHot ? ORANGE + 'font-weight:700;color:#D9480F;' : '') + '">' + r[1] + '</td><td style="' + td + (incHot ? ORANGE : '') + (na && !peek && mech === 'mnar' ? '' : '') + '">' + cell + '</td><td style="' + td + (na ? 'color:#E03131;font-weight:700' : '') + '">' + (na ? 0 : 1) + '</td></tr>';
+          });
           box.innerHTML = h + '</tbody></table>';
+          dep.innerHTML = '<div class="w3-cap" style="margin-top:8px;font-size:13px;">' + DEP[mech] + '</div>';
           det.innerHTML = D[mech];
           pk.textContent = peek ? t("Hide true values again", "重新遮住真实值") : t("Peek at hidden true incomes", "偷看被藏起来的真实收入");
         };
         const bs = [...extraHost.querySelectorAll('.toggle-btn')];
-        bs.forEach((b) => b.onclick = () => { mech = b.dataset.k; bs.forEach((x) => x.classList.remove('active')); b.classList.add('active'); draw(); });
+        bs.forEach((b) => b.onclick = () => { mech = b.dataset.k; peek = false; bs.forEach((x) => x.classList.remove('active')); b.classList.add('active'); draw(); });
         pk.onclick = () => { peek = !peek; draw(); };
         draw();
       },
     },
     {
-      badge: t("Step 16 · Reading the Formulas", "第 16 步 · 读懂公式"),
+      badge: t("Step 18 · Comparing the Three", "第 18 步 · 对比三种机制"),
       badgeTone: "coral",
-      title: t("The formulas say which part of the data R depends on", "公式说明 R 依赖于数据的哪一部分"),
+      title: t("Same people, same question: what decides whether Income is missing?", "同样的人，同一个问题：什么决定收入是否缺失？"),
       body:
-        t("R is the pattern of observed and missing cells from Step 3. The bar “|” means “given”. Tap a card.", "R 就是第 3 步里记录观测与缺失的模式。“|”读作“在……条件下”。点一张卡片。"),
+        t("Put the three mechanisms side by side. The difference is only <strong>where the cause sits</strong>: nowhere, in an observed column, or in the missing value itself.", "把三种机制并排比较。区别只在于<strong>原因在哪里</strong>：哪里都没有、在已观测的列里，还是在缺失值本身。"),
       mount({ stageHost, extraHost, unlock }) {
-        stageHost.innerHTML = `${t("<div class='w3-cards c1'><div class='w3-card btn'><b>MCAR</b><span>P(R | Ymis, Yobs) = P(R)</span></div><div class='w3-card btn'><b>MAR</b><span>P(R | Ymis, Yobs) = P(R | Yobs)</span></div><div class='w3-card btn'><b>MNAR</b><span>P(R | Ymis, Yobs) ≠ P(R | Yobs)</span></div></div>", "<div class='w3-cards c1'><div class='w3-card btn'><b>MCAR</b><span>P(R | Ymis, Yobs) = P(R)</span></div><div class='w3-card btn'><b>MAR</b><span>P(R | Ymis, Yobs) = P(R | Yobs)</span></div><div class='w3-card btn'><b>MNAR</b><span>P(R | Ymis, Yobs) ≠ P(R | Yobs)</span></div></div>")}<div class='feedback-box ok w3-detail'></div>`;
-        extraHost.innerHTML = `<div class='formula-box' style='margin-top:8px;'>${t("You do not need to memorize the formulas if they do not help you, but you must remember what the three mechanisms mean. MCAR is a special case of MAR.", "如果这些公式对你没有帮助，不必背下来，但必须记住三种机制的含义。MCAR 是 MAR 的特例。")}</div>`;
-        const W = [
-          t("Nonresponse depends on neither the observed nor the missing data.", "未应答既不依赖于已观测数据，也不依赖于缺失数据。"),
-          t("Nonresponse depends only on the observed part, so it can be predicted from other variables in the dataset.", "未应答只依赖于已观测部分，所以可以由数据集中的其他变量预测。"),
-          t("Nothing on the left can be dropped: even after using the observed data, missingness still depends on the missing values.", "左边不能去掉任何部分：即使利用了已观测数据，缺失仍然依赖于缺失的值。"),
-        ];
-        const cs = [...stageHost.querySelectorAll('.w3-card')];
-        const det = stageHost.querySelector('.w3-detail');
-        const pick = (i) => { cs.forEach((c, j) => c.classList.toggle('sel', i === j)); det.innerHTML = '<strong>' + cs[i].querySelector('b').textContent + ':</strong> ' + W[i]; };
-        cs.forEach((c, i) => c.onclick = () => pick(i));
-        pick(1);
+        const ROWS = [['S1', 21, 0, 0, 0], ['S2', 24, 1, 0, 0], ['S3', 35, 0, 0, 0], ['S4', 52, 0, 1, 0], ['S5', 58, 0, 1, 1], ['S6', 61, 1, 1, 1]];
+        const IDX = { mcar: 2, mar: 3, mnar: 4 };
+        const mini = (m) => {
+          let h = '<div style="flex:1 1 0;min-width:0;border:1px solid var(--border);border-radius:10px;padding:6px 4px;text-align:center"><div style="font-weight:700;font-size:12.5px">' + m.toUpperCase() + '</div><table style="width:100%;border-collapse:collapse;font-size:11px;font-family:var(--font-mono);margin-top:4px"><tr style="color:var(--text-subtle)"><th>' + t("Age", "年龄") + '</th><th>' + t("Inc.", "收入") + '</th></tr>';
+          ROWS.forEach((r) => {
+            const na = r[IDX[m]];
+            const ageHot = m === 'mar' && r[1] > 50;
+            h += '<tr><td style="padding:2px;' + (ageHot ? 'background:rgba(232,89,12,0.16);color:#D9480F;font-weight:700;' : '') + '">' + r[1] + '</td><td style="padding:2px;' + (na ? 'color:#E03131;font-weight:700;' : '') + (m === 'mnar' && na ? 'background:rgba(232,89,12,0.16);' : '') + '">' + (na ? 'NA' : '✓') + '</td></tr>';
+          });
+          const foot = { mcar: t("no cause", "没有原因"), mar: t("← age", "← 年龄"), mnar: t("← income", "← 收入本身") }[m];
+          return h + '</table><div style="font-size:11px;margin-top:4px;color:var(--text-muted)">' + foot + '</div></div>';
+        };
+        stageHost.innerHTML = '<div style="display:flex;gap:6px;">' + mini('mcar') + mini('mar') + mini('mnar') + '</div>' + `<table class='w2-tbl' style='margin-top:8px;'><thead><tr><th></th><th>MCAR</th><th>MAR</th><th>MNAR</th></tr></thead><tbody><tr><td>` + t("Depends on", "取决于") + `</td><td>` + t("nothing", "无关") + `</td><td>Yobs</td><td>Ymis</td></tr><tr><td>` + t("Cause visible?", "原因看得见？") + `</td><td>—</td><td>` + t("yes", "是") + `</td><td>` + t("no, hidden", "否，被隐藏") + `</td></tr><tr><td>` + t("Formula", "公式") + `</td><td style='font-family:var(--font-mono);font-size:10.5px;'>P(R) </td><td style='font-family:var(--font-mono);font-size:10.5px;'>P(R | Yobs)</td><td style='font-family:var(--font-mono);font-size:10.5px;'>P(R | Ymis, Yobs)</td></tr></tbody></table>`;
+        extraHost.innerHTML = `<div class='recap-box' style='margin-top:8px;'>` + t("<strong>Read the formula as:</strong> “the chance of the missingness pattern R, given …” MCAR: given nothing changes it. MAR: only the observed part matters, so the missing values can be dropped. MNAR: even knowing Yobs, the missing values still matter. MCAR is a special case of MAR. Remember what the three mean; the formulas are optional.", "<strong>公式这样读：</strong>“在……条件下，缺失模式 R 出现的概率”。MCAR：不给任何条件也不变。MAR：只有已观测部分有影响，所以缺失值可以去掉。MNAR：即使知道 Yobs，缺失值仍然有影响。MCAR 是 MAR 的特例。三种机制的含义必须记住；公式可以不背。") + `</div>`;
       },
     },
     {
-      badge: t("Step 17 · Sort the Examples", "第 17 步 · 给例子分类"),
+      badge: t("Step 19 · Sort the Examples", "第 19 步 · 给例子分类"),
       badgeTone: "coral",
       title: t("MCAR, MAR or MNAR? Sort each example", "MCAR、MAR 还是 MNAR？给每个例子分类"),
       body:
@@ -436,11 +541,11 @@ export function mountW2Missing(container, onComplete) {
       },
     },
     {
-      badge: t("Step 18 · Which Mechanism?", "第 18 步 · 是哪种机制？"),
+      badge: t("Step 20 · Which Mechanism?", "第 20 步 · 是哪种机制？"),
       badgeTone: "coral",
       title: t("The data cannot tell us which mechanism we have", "数据无法告诉我们是哪种机制"),
       body:
-        t("A common idea: use logistic regression to predict the nonresponse indicator (missing = 1, observed = 0) from observed variables. Both popular conclusions are wrong. Tap a result.", "一种常见想法：用逻辑回归，从已观测变量预测未应答指标（缺失 = 1，观测到 = 0）。两种流行的结论都是错的。点一个结果。"),
+        t("We can now tell the mechanisms apart, but can the data tell us which one we actually have? A common idea: use logistic regression to predict the nonresponse indicator (missing = 1, observed = 0) from observed variables. Both popular conclusions are wrong. Tap a result.", "我们现在能区分三种机制了，但数据能告诉我们实际是哪一种吗？一种常见想法：用逻辑回归，从已观测变量预测未应答指标（缺失 = 1，观测到 = 0）。两种流行的结论都是错的。点一个结果。"),
       mount({ stageHost, extraHost, unlock }) {
         stageHost.innerHTML = `<div class='toggle-group w3-toggle'><button class='toggle-btn active' data-k='sig'>${t("Some predictors significant", "有些预测变量显著")}</button><button class='toggle-btn' data-k='none'>${t("No predictor significant", "没有预测变量显著")}</button></div><div class='feedback-box ok w3-detail'></div>`;
         extraHost.innerHTML = `<div class='recap-box' style='margin-top:8px;'>${t("MAR and MNAR differ in whether missingness depends on the <strong>unobserved</strong> values, which we do not have. So no test on observed data can settle it: patterns show <em>where</em> data are missing, not <em>why</em>. → <strong>Always use multiple imputation</strong> (it does not hurt under MCAR or MNAR). Adding a variable to the imputation model does not change the true mechanism; ignoring a relevant variable can make it MNAR.", "MAR 与 MNAR 的区别在于缺失是否依赖于<strong>未观测</strong>的值，而这些值我们没有。所以对已观测数据做任何检验都无法确定：模式只显示数据<strong>在哪里</strong>缺失，不显示<strong>为什么</strong>。→ <strong>总是使用多重插补</strong>（在 MCAR 或 MNAR 下也不会有害）。把变量放进插补模型不会改变真实机制；忽略相关变量可能使它变成 MNAR。")}</div>`;
@@ -455,7 +560,7 @@ export function mountW2Missing(container, onComplete) {
       },
     },
     {
-      badge: t("Step 19 · Quick Check", "第 19 步 · 过关小测"),
+      badge: t("Step 21 · Quick Check", "第 21 步 · 过关小测"),
       badgeTone: "amber",
       title: t("Quick Check: MAR or MNAR?", "关键辨析：这是 MAR 还是 MNAR？"),
       body:
