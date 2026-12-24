@@ -41,6 +41,11 @@ function calcTable(rows) {
 // Question text and answer options always stay in the original English, in both languages.
 const en = (x) => (x && typeof x === "object" ? x.en : x);
 
+// Escape text but keep a few simple formatting tags (underline, bold, code, sub/sup).
+function escRich(s) {
+  return esc(s).replace(/&lt;(\/?)(u|strong|em|code|sub|sup)&gt;/g, "<$1$2>");
+}
+
 function esc(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
@@ -150,7 +155,7 @@ export function mountQuiz({ container, id, badge, questions, chapters, resultTit
         const b = el("button", {
           type: "button",
           className: "choice-btn",
-          html: letter + esc(en(o.label)),
+          html: letter + escRich(en(o.label)),
           onClick: () => {
             if (state.checked[idx]) return;
             state.answers[idx] = o.id;
@@ -261,7 +266,7 @@ export function mountQuiz({ container, id, badge, questions, chapters, resultTit
       const ok = isCorrect(q, state.answers[idx]);
       fb.className = ok ? "feedback-box ok" : "feedback-box bad";
       fb.innerHTML = "";
-      fb.appendChild(el("div", { className: "quiz-verdict", html: "<strong>" + (ok ? t("Correct!", "答对了！") : t("Not quite.", "答错了。")) + "</strong> " + t("Correct answer: ", "正确答案：") + "<strong>" + esc(correctText(q)) + "</strong>" }));
+      fb.appendChild(el("div", { className: "quiz-verdict", html: "<strong>" + (ok ? t("Correct!", "答对了！") : t("Not quite.", "答错了。")) + "</strong> " + t("Correct answer: ", "正确答案：") + "<strong>" + escRich(correctText(q)) + "</strong>" }));
       fb.appendChild(el("div", { className: "quiz-expl", html: t(q.explain) }));
       if (q.calc) fb.appendChild(calcTable(q.calc));
       if (q.see && q.see.length) {
