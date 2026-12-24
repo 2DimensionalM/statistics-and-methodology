@@ -1041,3 +1041,26 @@ input[type="range"] {
 @media (max-width: 420px) {
   .quiz-match-prompt, .quiz-select { flex: 0 0 auto; }
 }
+
+/* ---------- Chapter 2 additions: cycle flow, detail tables ---------- */
+.w2-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; justify-content: center; padding: 4px 0; }
+.w2-node { font: inherit; font-size: 12px; font-weight: 600; padding: 6px 9px; border-radius: 9px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; line-height: 1.25; }
+.w2-node.req { border-color: #0CA678; background: #E6FCF5; color: #087F5B; }
+.w2-node.opt { border-style: dashed; color: var(--text-muted); }
+.w2-node.start { border-color: #3B5BDB; background: #EDF2FF; color: #3B5BDB; }
+.w2-node.active { outline: 2.5px solid #E8590C; outline-offset: 1px; }
+.w2-arrow { color: var(--text-subtle); font-size: 13px; }
+.w2-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; font-size: 11.5px; color: var(--text-muted); margin-top: 6px; }
+.w2-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.w2-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; border: 1.5px solid var(--border); }
+.w2-dot.req { background: #E6FCF5; border-color: #0CA678; }
+.w2-dot.opt { border-style: dashed; }
+.w2-tblwrap { width: 100%; overflow-x: auto; margin: 8px 0; -webkit-overflow-scrolling: touch; }
+.w2-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.45; }
+.w2-tbl th, .w2-tbl td { border-bottom: 1px solid var(--border); padding: 6px 7px; text-align: center; vertical-align: top; }
+.w2-tbl th { font-weight: 700; color: var(--text-muted); background: var(--surface-soft, #F3F1EB); }
+.w2-tbl.left th, .w2-tbl.left td { text-align: left; }
+.w2-tbl td:first-child { font-weight: 600; }
+:root[data-theme="dark"] .w2-node.req { background: #17352C; color: #6EE7BE; border-color: #3DD6A5; }
+:root[data-theme="dark"] .w2-node.start { background: #262E4A; color: #A9BAFF; }
+:root[data-theme="dark"] .w2-tbl th { background: #2A2F2C; }

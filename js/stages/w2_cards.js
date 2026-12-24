@@ -7,7 +7,9 @@ const CARDS = [
   { id: "design", icon: "🧪", name: t("Experiment vs Observational", "实验 vs 观察 & 混淆"), en: "Experiment vs Observational & Confounding", rule: t("Only randomized experiments support causation; observational studies have confounders and show association only.", "随机实验才能推因果；观察性研究有混淆变量，只能下关联结论。"), formula: "Randomization → Causal | Observational → Association" },
   { id: "eda", icon: "🔍", name: t("EDA vs CDA (Plot First)", "EDA vs CDA（先画图）"), en: "Exploratory vs Confirmatory Analysis", rule: t("Anscombe's Quartet shows identical numbers can hide curves or outliers; EDA generates ideas, CDA confirms on new data.", "Anscombe 警示：相同回归数字可能藏着弧线/异常点；EDA 找线索，CDA 才用独立数据做验证。"), formula: "Plot first! EDA ≠ CDA" },
   { id: "mech", icon: "🧩", name: "MCAR / MAR / MNAR", en: "Missing Data Mechanisms", rule: t("MCAR depends on nothing; MAR depends on other observed variables; MNAR depends on the missing value itself.", "MCAR 与所有变量无关；MAR 取决于已观测其他变量；MNAR 取决于缺失值本身。"), formula: "P(Miss | Nothing) / P(Miss | Obs) / P(Miss | Unobs)" },
-  { id: "adhoc", icon: "⚠️", name: t("Avoid Mean Imputation", "远离均值填补与乱删行"), en: "Ad-hoc Imputation Traps", rule: t("Mean imputation shrinks variance, flattens slopes, and underestimates SE; listwise deletion is unbiased only under MCAR.", "Mean Imputation 压扁方差、扭曲斜率、低估 SE；Listwise 仅 MCAR 下无偏且浪费样本。"), formula: t("Avoid Mean Imp → Use MI (Ch. 4)", "Avoid Mean Imp → Use MI (第 4 章)") },
+  { id: "cycle", icon: "🔁", name: t("Data Science Cycle & Research Design", "数据科学周期与研究设计"), en: "Data Science Cycle, Operationalization & Data Sources", rule: t("Always define the problem, collect (obtain) data, process data and clean data; hypotheses only if possible. Operationalize vague questions, choose a matching model/test, and check data sources. Own data is not always better than secondary data.", "总是要定义问题、收集（取得）数据、处理数据、清理数据；假设若可能才提出。把模糊问题操作化，选择匹配的模型／检验，并检查数据来源。自己的数据并不总比二手数据好。"), formula: t("Define → Collect → Process → Clean (always)", "定义 → 收集 → 处理 → 清理（总是需要）") },
+  { id: "rates", icon: "📉", name: t("Nonresponse Rates & FMI", "未应答率与 FMI"), en: "Nonresponse Rates, Covariance Coverage & FMI", rule: t("Compute percent missing per variable; attrition uses the previous wave; complete-case proportion is nearly useless; covariance coverage counts pairs observed together; FMI belongs to an estimated parameter and is computed after treatment.", "缺失百分比按每个变量计算；流失率用上一波作分母；完整个案比例几乎没用；协方差覆盖率数同时观测到的变量对；FMI 属于某个估计参数，在处理后才能计算。"), formula: "cov coverage = both observed / N" },
+  { id: "adhoc", icon: "⚠️", name: t("Bad, Okay & Good Methods", "不好、尚可与好的方法"), en: "Missing Data Treatments: Bad, Okay & Good", rule: t("Bad: listwise, pairwise, mean substitution (pulls slopes down), deterministic regression imputation (pushes them up), available-item averaging, LOCF. Okay: stochastic regression imputation (SE too small). Good: MI, Bayesian modeling, FIML.", "不好：整行删除、成对删除、均值替代（拉低斜率）、确定性回归插补（推高斜率）、可用题项平均、LOCF。尚可：随机回归插补（SE 偏小）。好：MI、贝叶斯建模、FIML。"), formula: t("Avoid Mean Imp → Use MI (Ch. 4)", "Avoid Mean Imp → Use MI (第 4 章)") },
 ];
 
 const SCENARIOS = [
@@ -36,9 +38,9 @@ const SCENARIOS = [
 
   const steps = [
     {
-      badge: t("Chapter 2 Cards · 4 Unlocked", "第 2 章 工具卡 · 已解锁 4 张"),
+      badge: t("Chapter 2 Cards · 6 Unlocked", "第 2 章 工具卡 · 已解锁 6 张"),
       badgeTone: "amber",
-      title: t("Chapter 2's 4 core concept cards", "第 2 章 核心招式已入袋"),
+      title: t("Chapter 2's 6 core concept cards", "第 2 章 核心招式已入袋"),
       body: t("Tap any card to review its rule and formula, then solve 3 quick scenarios.", "点卡片可查看英文术语与白话规则，然后直接打通 3 道实战题。"),
       mount({ stageHost }) {
         let openId = "mech";

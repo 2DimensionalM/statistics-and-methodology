@@ -106,19 +106,19 @@ const CHAPTERS = [
       {
         id: "w2_design", num: "2.1",
         name: { en: "Research Design, Confounding & EDA", zh: "研究设计、混淆与 EDA" },
-        desc: { en: "Data Science Cycle · Experiments vs Observational · Anscombe's Quartet · EDA vs CDA", zh: "数据科学周期 · 实验 vs 观察 · Anscombe 四重奏 · EDA vs CDA" },
+        desc: { en: "Data Science Cycle · Research Design & Operationalization · Data Sources · Experiments vs Observational · EDA · Anscombe's Quartet · EDA vs CDA", zh: "数据科学周期 · 研究设计与操作化 · 数据来源 · 实验 vs 观察 · EDA · Anscombe 四重奏 · EDA vs CDA" },
         mount: mountW2Design,
       },
       {
         id: "w2_missing", num: "2.2",
         name: { en: "Missing Patterns & MCAR/MAR/MNAR", zh: "缺失模式与 MCAR/MAR/MNAR" },
-        desc: { en: "Missing shapes · Covariance coverage · md.pattern() · Three missingness mechanisms", zh: "缺失形状 · 协方差覆盖率 · md.pattern() · 三大缺失机制" },
+        desc: { en: "Definition & notation · Missing patterns · Nonresponse rates · Covariance coverage · md.pattern() · MCAR/MAR/MNAR · Why the mechanism is unknown", zh: "定义与记号 · 缺失模式 · 未应答率 · 协方差覆盖率 · md.pattern() · MCAR/MAR/MNAR · 为什么机制无法确定" },
         mount: mountW2Missing,
       },
       {
         id: "w2_traps", num: "2.3",
         name: { en: "Missing Data Traps", zh: "缺失值处理陷阱" },
-        desc: { en: "Why mean imputation distorts slope & SE · Unbiasedness table · Type I error", zh: "均值填补扭曲斜率与低估 SE · 无偏性对比 · 假阳性 (Type I error)" },
+        desc: { en: "Mean imputation distorts slope & SE · Mean vs deterministic vs stochastic regression imputation · Bad, okay & good methods · Type I error", zh: "均值填补扭曲斜率与低估 SE · 均值 vs 确定性 vs 随机回归插补 · 不好、尚可与好的方法 · 假阳性 (Type I error)" },
         mount: mountW2Traps,
       },
       {
@@ -130,7 +130,7 @@ const CHAPTERS = [
       {
         id: "w2_cards", num: "2.5",
         name: { en: "Reference Cards & Warm-up", zh: "速查卡与热身" },
-        desc: { en: "4 concept cards + 3 quick questions to warm up before the chapter quiz", zh: "4 张概念卡 + 3 道小题，为本章测验热身" },
+        desc: { en: "6 concept cards + 3 quick questions to warm up before the chapter quiz", zh: "6 张概念卡 + 3 道小题，为本章测验热身" },
         kind: "cards", mount: mountW2Cards,
       },
       {
